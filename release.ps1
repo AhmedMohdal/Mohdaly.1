@@ -8,6 +8,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { throw "Source folder not found: $Source" }
+# Windows PowerShell 5.1 reads a .ps1 without BOM as ANSI: any non-ASCII character in Setup would be garbled
+foreach ($ps in Get-ChildItem -LiteralPath $Source -Filter '*.ps1' -File) {
+  $bytes = [IO.File]::ReadAllBytes($ps.FullName)
+  $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+  if (-not $hasBom -and ($bytes | Where-Object { $_ -gt 127 } | Select-Object -First 1)) { throw "$($ps.Name) has non-ASCII characters without a UTF-8 BOM - use \uXXXX escapes." }
+}
 
 # git writes progress to stderr; run it without PowerShell turning that into an error, and stop on a real failure
 function Invoke-Git {

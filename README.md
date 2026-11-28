@@ -14,6 +14,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v2](v2/) | 2026-11-29 | App build 16. Machine lock removed: every permission depends only on the logged-in role (Admin / Manager / Accountant). Data files and .mgbak backups use one portable encrypted format (restore on any PC); existing data converts automatically on first start. |
 | [v3](v3/) | 2026-11-29 | App build 17. Vodafone Cash shop wallet: optional 1% transfer fee (off by default), fee column and totals, top Edit button with instant recalculation, every edit logged in the activity log (user, old/new values, 1% fee change). |
 | [v4](v4/) | 2026-11-29 | App build 18. Dual OCR: Gemini API (online, structured fields) with automatic fallback to RapidOCR on ONNX Runtime (offline) and Windows OCR, manual engine switch, engine/reason indicator, stop button, manual-entry fallback; Admin key/model settings. |
+| [v5](v5/) | 2026-11-29 | App build 19. Fix RapidOCR runtime error (Setup source garbled by PowerShell 5.1 ANSI read; now pure ASCII), exact OCR error shown in tooltip / details / activity log / Admin; sketch reader returns outer panel sizes only (holes, hinges, window cut-outs ignored; largest side on slanted panels; qty from 'عدد N'), 12/12 on sample sheets. |
 
 ## Adding a release
 
