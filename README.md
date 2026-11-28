@@ -13,6 +13,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v1](v1/) | 2026-11-29 | First upload (app build 15). Accountant gets the warehouse page without prices; advanced cutting settings open to every role on every PC. Auto sheet rotation (swap length/width) when it lowers waste, best-layout card with lowest waste %, remaining pieces listed smallest to largest. Stock-cut layouts stay saved and editable, usable remnants return to stock automatically. Day filter next to month/year. Insert a row in the middle in factory edit mode. Redesigned login screen. |
 | [v2](v2/) | 2026-11-29 | App build 16. Machine lock removed: every permission depends only on the logged-in role (Admin / Manager / Accountant). Data files and .mgbak backups use one portable encrypted format (restore on any PC); existing data converts automatically on first start. |
 | [v3](v3/) | 2026-11-29 | App build 17. Vodafone Cash shop wallet: optional 1% transfer fee (off by default), fee column and totals, top Edit button with instant recalculation, every edit logged in the activity log (user, old/new values, 1% fee change). |
+| [v4](v4/) | 2026-11-29 | App build 18. Dual OCR: Gemini API (online, structured fields) with automatic fallback to RapidOCR on ONNX Runtime (offline) and Windows OCR, manual engine switch, engine/reason indicator, stop button, manual-entry fallback; Admin key/model settings. |
 
 ## Adding a release
 
