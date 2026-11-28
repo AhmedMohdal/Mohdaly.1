@@ -15,6 +15,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v3](v3/) | 2026-11-29 | App build 17. Vodafone Cash shop wallet: optional 1% transfer fee (off by default), fee column and totals, top Edit button with instant recalculation, every edit logged in the activity log (user, old/new values, 1% fee change). |
 | [v4](v4/) | 2026-11-29 | App build 18. Dual OCR: Gemini API (online, structured fields) with automatic fallback to RapidOCR on ONNX Runtime (offline) and Windows OCR, manual engine switch, engine/reason indicator, stop button, manual-entry fallback; Admin key/model settings. |
 | [v5](v5/) | 2026-11-29 | App build 19. Fix RapidOCR runtime error (Setup source garbled by PowerShell 5.1 ANSI read; now pure ASCII), exact OCR error shown in tooltip / details / activity log / Admin; sketch reader returns outer panel sizes only (holes, hinges, window cut-outs ignored; largest side on slanted panels; qty from 'عدد N'), 12/12 on sample sheets. |
+| [v6](v6/) | 2026-11-29 | App build 20. Sketch reader no longer needs red sizes: largest width and largest length per drawn piece by position; window cut-outs extracted as their own billed rows (panel quantity, marked shubbak); merged border sizes split; Gemini instructions updated. |
 
 ## Adding a release
 
