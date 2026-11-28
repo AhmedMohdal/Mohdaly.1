@@ -9,8 +9,17 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { throw "Source folder not found: $Source" }
 
-git fetch origin 2>$null
-if ($LASTEXITCODE -eq 0) { git pull --ff-only origin main 2>$null | Out-Null }
+# git writes progress to stderr; run it without PowerShell turning that into an error, and stop on a real failure
+function Invoke-Git {
+  $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  & git @args 2>&1 | ForEach-Object { Write-Host "  $_" }
+  $code = $LASTEXITCODE; $ErrorActionPreference = $old
+  if ($code -ne 0) { throw "git $($args -join ' ') failed (exit $code)" }
+}
+
+# start from the latest remote state so the next number is never taken twice
+Invoke-Git fetch origin
+Invoke-Git pull --ff-only origin main
 
 $nums = @(Get-ChildItem -LiteralPath $root -Directory | Where-Object { $_.Name -match '^v(\d+)$' } | ForEach-Object { [int]$Matches[1] })
 $next = if ($nums.Count) { ($nums | Measure-Object -Maximum).Maximum + 1 } else { 1 }
@@ -31,7 +40,7 @@ $out = [Collections.Generic.List[string]]::new($lines)
 $out.Insert($last + 1, $row)
 [IO.File]::WriteAllLines($readme, $out, (New-Object Text.UTF8Encoding($false)))
 
-git add -- "v$next" README.md
-git commit -m "Release v${next}: $Summary"
-if (-not $NoPush) { git push origin main }
+Invoke-Git add -- "v$next" README.md
+Invoke-Git commit -m "Release v${next}: $Summary"
+if (-not $NoPush) { Invoke-Git push origin main }
 Write-Host "Released v$next"
