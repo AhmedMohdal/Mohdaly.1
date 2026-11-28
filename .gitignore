@@ -1,0 +1,55 @@
+# ---- Local data: never commit (machine-bound, may hold client / financial data) ----
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.dat
+*.dat.bak
+*.dat.tmp
+*.mgbak
+MohdalyBackups/
+MohdalyClients/
+webview-data/
+profile/
+backups/
+
+# ---- Secrets ----
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+secrets.*
+credentials*.json
+*apikey*
+*api_key*
+.claude/settings.local.json
+
+# ---- Build artifacts / downloads (rebuilt by Setup on each PC) ----
+*.exe
+*.dll
+*.nupkg
+*.zip
+*.7z
+*.rar
+bin/
+obj/
+
+# ---- Temp / cache ----
+*.tmp
+*.temp
+*.log
+*.bak
+~$*
+mg_*.png
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+node_modules/
+__pycache__/

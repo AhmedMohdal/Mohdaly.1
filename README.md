@@ -1,0 +1,24 @@
+# Mohdaly for Glass
+
+Native Windows app (WebView2) for glass cutting layouts, stock, Securit orders, clients, factory account and receivables.
+Each release lives in its own folder, numbered in ascending order. Older folders are never changed.
+
+To install a version: open its folder, run `Setup.bat` on the PC (Windows 10/11, internet once). Re-running a newer
+version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
+
+## Versions
+
+| Folder | Date | Summary |
+|---|---|---|
+| [v1](v1/) | 2026-11-29 | First upload (app build 15). Accountant gets the warehouse page without prices; advanced cutting settings open to every role on every PC. Auto sheet rotation (swap length/width) when it lowers waste, best-layout card with lowest waste %, remaining pieces listed smallest to largest. Stock-cut layouts stay saved and editable, usable remnants return to stock automatically. Day filter next to month/year. Insert a row in the middle in factory edit mode. Redesigned login screen. |
+
+## Adding a release
+
+Run from the repository root (PowerShell):
+
+```powershell
+.\release.ps1 -Source "E:\projects\workshop\Num 19\Mohdaly-for-Glass-Setup" -Summary "What changed"
+```
+
+It copies the package into the next free `vN/` folder (never overwriting an existing one), adds a row to the table
+above, commits, and pushes to `origin main`.
