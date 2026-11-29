@@ -1,0 +1,305 @@
+Mohdaly for Glass v24 - native Windows app (Windows 10/11), same on every PC; access is decided by the user role only
+
+SET UP / UPDATE (each PC; internet needed once)
+ 1. Double-click Setup.bat (no admin needed). It downloads Microsoft's signed WebView2 components once, builds the app on
+    this PC. Re-running Setup on a PC that already has the app updates it and KEEPS all data.
+ 2. Open "Mohdaly for Glass" from the Desktop or Start menu. First login: Admin (the password you specified).
+
+WHAT'S NEW IN v24
+ - Factory account: "دفعة للمصنع" can be added by the Accountant too.
+ - Money forms say "أدخل المبلغ (الدفعة)" instead of "أدخل الطول والعرض".
+ - Client page -> payment: with فودافون كاش a "رسوم تحويل 1%" box appears. Example: type 1500 -> المديونيات records 1500,
+   the client's الواصل gets 1485 (1500 - 15); a live line shows the credited amount. The Receivables form is unchanged.
+ - فودافون كاش حساب المحل -> تعديل: the amount of a received payment can be edited (and its 1%); the client account
+   follows. The 1% box was removed from the add-expense form.
+ - Excel statements updated automatically after every change: each client in <client-invoices folder>\<client>\
+   "كشف حساب <client>.xlsx" and the factory in <backups folder>\حساب المصنع\"حساب المصنع.xlsx" (one sheet per month).
+   الحفظ والنسخ -> "ملفات الإكسل" shows the last update and "تحديث كل الملفات الآن". A file open in Excel is updated
+   once it is closed.
+
+WHAT'S NEW IN v23
+ - Statement import -> "ترحيل لحساب العميل": choose the client and the whole statement is posted to the client account
+   in one step: the glass (one line), every extra line (حفر، مفصلة ...), the previous balance (قديم) and every الواصل
+   as a payment with its date (also shown in المديونيات). Posting again updates the same lines and payments instead
+   of adding them twice.
+ - Factory account: new column "ملاحظات" (editable in edit mode, printed in PDF). The new-row form at the top and the
+   ➕ insert row are now full rows like the normal ones: date, name, type, pieces, m², price / m², total (optional)
+   and notes (Enter moves to the next field and saves on the last). A row with sizes is a normal glass row; an amount
+   alone is a settlement; a note alone is a note line.
+
+WHAT'S NEW IN v22
+ - Order form: "جديد" button at the top of the form (same as the bottom one). Removing an uploaded page image never
+   changes client, date, default glass type, notes, Agra or the order number.
+ - PDF import of client statements / invoices (review page "مراجعة بيانات الملف"):
+   * "الإجمالي" / "إجمالي العدد" total rows are no longer taken as glass pieces (plain dimension sheets too).
+   * Columns: النوع · الطول · العرض · العدد · إجمالي الأمتار · سعر المتر · الإجمالي · ملاحظات (no الباقي / تاريخ الدفعة columns).
+   * الواصل (with its date) and الباقي go to a statement box under the table, with extra lines (حفر، مفصلة منطبق،
+     عود بو أسود ...), the previous balance (قديم) and totals: glass, extras, paid, remaining (calculated) and the
+     sheet's own الباقي. PDF / print include it.
+   * Amounts with thousands separators are read correctly (1,622); the size unit is inferred from the amounts
+     (new "dm" unit), mirrored types fixed (ممشفاف10 -> 10 مم شفاف). Sending to the dimensions list keeps the price/m².
+ - Dimensions list: the "الإجمالي الكلي" row shows only once a row has both sizes.
+ - Sketches: red sizes win over black hole / hinge offsets when the sheet uses red; vertically written sizes (64, 78)
+   are lengths; arrows stuck to numbers (64→) are removed; impossible sketch dates are ignored.
+   14 real sheets read exactly (a "↔10↔" strip width that OCR cannot read is estimated and marked for review).
+ - Factory account: one 10 mm card only (no duplicate "10 مم شفاف"), the monthly sales card removed; in edit mode
+   Manager / Admin can type "مُرحّل من الشهور السابقة" (empty = automatic, later months follow); the new-line form
+   (note / settlement, amount optional) is above the table and the new line is shown at the top; factory payments
+   stay Manager / Admin only (the Accountant sees a lock note).
+ - DOCUMENTATION.md updated.
+
+WHAT'S NEW IN v21
+ - Online reading (Gemini) removed completely: no API key, no online/offline selector, no "Gemini key" messages. A Gemini
+   key saved by v18-v20 is deleted from the data folder at start-up. Sketches are read offline only:
+   RapidOCR -> Windows OCR (inside the app) -> manual entry.
+ - Narrow strips / "تكاية" labels: numbers pointed at by "تكاية ..." labels (supports, locks, hinges, e.g. 221 / 101)
+   are never panel sizes, and every number inside a narrow strip counts as a length, so a 10 cm strip reads 10 x 239.
+   A piece whose read sizes contradict its drawn shape (tall drawing, length < width) is marked for review.
+   Tested on 13 real sheets: 13/13 exact.
+ - Glass type comes from the glass-type cell with its colour (e.g. "10 مم شفاف"), never from التخريم (e.g. 25 مم):
+   only 3-19 mm counts as glass thickness. "10 مم شفاف" uses the same price as "10 مم".
+ - Client: numbers or sizes are never put in العميل. A clean name read from the sketch fills the field only when it
+   matches a saved client; otherwise it is offered as a button ("استخدام «...»") next to the field.
+ - Reading diagnostics moved to الحفظ والنسخ -> "تشخيص قراءة الرسومات (OCR)": engine status, last RapidOCR error,
+   page-by-page history (time, user, file / page, engine, reason, exact error, duration), "الأخطاء فقط",
+   "إعادة فحص المحرك", "مسح السجل" (Admin). The order form only shows a short result message.
+ - Recovery: a failed page is retried once at once; a RapidOCR start failure is tried again after 20 s (or at once with
+   "إعادة فحص المحرك"); each page is handled on its own, so one bad page or file never stops a batch (tested: 26
+   pages incl. one damaged file -> 25 read, the damaged one logged).
+ - Top "جديد / إعادة ضبط" now resets the page in use: on أوامر السيكوريت it clears the order form (asks first when
+   something is entered; saved orders are not touched); cutting pages, dimensions list and the review page as before.
+WHAT'S NEW IN v20
+ - Sketch reader: colour is no longer needed. Each drawn rectangle is a piece; every number above / below it is a
+   width, every number beside its left / right edge (inside near the edge or just outside) is a length, and the
+   LARGEST width and LARGEST length are taken (bounding size; slanted pieces; hole / hinge offsets are smaller).
+   Tested on 12 real sheets: 12/12 exact in colour, 11/12 after converting them to black and white (one OCR misread).
+ - Window cut-outs (a rectangle drawn inside a panel, شباك) are now extracted as their own rows with their own width,
+   length and the quantity of their panel, marked "🪟 شباك", and counted in the customer total (same glass type / rate).
+   Example: "8 + 2 شباك" sheet -> 8 panels + 2 window rows = 10 pieces.
+ - Two sizes written either side of a panel border and read as one token (e.g. 217.5217.5) are split.
+ - Gemini instructions updated the same way (any colour, largest width / length, windows as separate rows with
+   window = true and the panel's quantity).
+WHAT'S NEW IN v19
+ - Fix: the offline engine (RapidOCR) failed on every page and the app fell back to Windows OCR. Error was
+   "ArgumentException: parsing "[O?-U?]" - [x-y] range in reverse order": Arabic characters in Setup's program source
+   were garbled by Windows PowerShell 5.1 (file without BOM read as ANSI). Setup is now pure ASCII (\uXXXX escapes);
+   the Gemini instructions were garbled the same way and are fixed too.
+ - The exact RapidOCR error is now shown: tooltip (ⓘ) and "تفاصيل الخطأ" under the engine line after an upload, an
+   "ocr error" entry in النشاط والمراجعة, and "آخر خطأ في RapidOCR" on the Admin page.
+ - Sketch reader: only the OUTER size of each panel (width above/below, length beside it). Red sizes on a sheet are
+   the panel sizes; black hole / hinge / offset sizes are ignored; a window cut-out drawn inside a panel and its sizes
+   are ignored (the panel is kept); slanted panels take the largest width and the largest length; "عدد N" inside a
+   panel is its quantity. Tested on 12 real sheets: 12/12 exact with RapidOCR (Windows OCR backup: 9/12, it misreads
+   some digits). Sheets without red sizes use the earlier reader.
+ - RapidOCR reads boxes like "2 عدد" and "97" correctly (number + Arabic word merged; one stray letter ignored).
+ - The Gemini instructions describe the same sheet format (red outer sizes, ignore black / cut-out sizes, largest
+   side on slanted panels, عدد N).
+
+WHAT'S NEW IN v18
+ - Dual OCR for sketches (أوامر السيكوريت upload) and scanned PDF dimension lists:
+   1. Online (primary): Google Gemini API, model gemini-2.5-flash (changeable), structured answer: rows (length cm,
+      width cm, qty, unsure), client, date, glass type + add-ons (خطوط / لوجو / سادة / طباعة), أجرة, notes, piece count.
+      Called from the Windows app itself (15 s limit); the web page never sees the key.
+   2. Offline: RapidOCR (PaddleOCR PP-OCRv4 text detection + Arabic PP-OCRv3 and English PP-OCRv5 recognition) on
+      Microsoft ONNX Runtime 1.20.1, then Windows OCR as a backup.
+   3. If everything fails: the cursor goes to the first empty size cell for typing (Enter flow unchanged).
+ - Automatic switching: no key / no internet / quota or rate limit / timeout / error -> offline. Choice next to the
+   upload box: "تلقائي" (default), "أونلاين فقط", "أوفلاين فقط" (saved per user). After each upload a line shows which
+   engine read the pages and why it switched; "⏹ إيقاف القراءة" stops reading without blocking the form.
+ - Admin page -> "قراءة الرسومات (OCR)": Gemini API key (stored encrypted in the app data, never in the app files or on
+   GitHub), model name, "اختبار الاتصال", engine status. Privacy: online mode sends sketch images to Google.
+ - Setup (internet once): downloads the OCR models (~22 MB, SHA-256 pinned) and the ONNX Runtime package from
+   nuget.org (~110 MB download, 12 MB kept, Microsoft signature + SHA-256 checked). It also installs the Microsoft
+   Visual C++ runtime if it is missing or older than 14.40 (Windows asks for permission once). Offline PCs: put
+   det.onnx, ar_rec.onnx, ar_dict.txt, en_rec.onnx, en_dict.txt and microsoft.ml.onnxruntime.1.20.1.nupkg in
+   assets\ocr\ before running Setup. If any of this is missing, the app still works with Windows OCR.
+
+WHAT'S NEW IN v17
+ - المديونيات -> طرق الدفع -> "فودافون كاش حساب المحل":
+   * "رسوم تحويل 1%" tick box (off by default) when adding an expense: 1% of the amount is taken from the wallet too.
+   * New column "رسوم 1%", a "رسوم التحويل (الشهر)" card and a fee total; the running balance and "الإجمالي في المحفظة"
+     include the fees. The month clean-up carry keeps the same wallet balance.
+   * "تعديل" button at the top: edit mode for the sheet. Change the date, description, amount or 1% fee of any expense,
+     or switch the 1% fee on/off for a received payment; balances and fees are recalculated at once. (A received
+     amount itself is still changed from the client account.)
+   * Every change is written to "النشاط والمراجعة" with the user, the old -> new value and the old -> new 1% fee.
+
+WHAT'S NEW IN v16
+ - No machine lock any more. Every permission and page is decided only by the role of the user who logs in
+   (Admin / Manager / Accountant), so the app behaves the same on every computer.
+ - Data files, backup folders and .mgbak backup files now use one portable encrypted format: a backup made on one PC
+   can be restored on any PC running this version. The installed app folder can also be copied to another PC.
+ - Existing data is converted automatically the first time v16 starts on each PC (nothing to do; nothing is lost).
+   Old-format .mgbak files made by an older version still open only on the PC that made them: run the new Setup on
+   that PC first, then make a new backup file there.
+ - Note: the data is no longer tied to the PC's Windows key. Anyone who can copy the data folder and has this app can
+   read it, so protect the Windows account and the backup folders.
+
+WHAT'S NEW IN v15
+ - إدارة المخزن: the Accountant now has the warehouse page (add, edit, delete sheets, print / PDF) with no price or value
+   columns. Advanced cutting settings (cut thickness, smallest reusable remnant, piece rotation, sheet rotation) are open
+   to every role on every PC; a role change or a fresh Setup on another PC no longer locks them. Setup also clears the
+   Windows "downloaded" mark from a package copied from another PC.
+ - Cutting: new switch "تدوير اللوح تلقائياً" (Advanced): the sheet is also tried with length and width swapped and that
+   layout is used only when it wastes less (sheets marked "↻ اللوح مُدار"). A "أفضل ترتيب للقص" card shows the lowest
+   waste % and every variant tried (normal / rotated pieces / rotated sheet). "القطع المتبقية من الألواح" lists every
+   remaining piece from smallest to largest with its size, area, sheet and status.
+ - تفصيل من المخزن: a layout is saved when you press احسب, "حفظ التفصيل", print, PDF, image, labels or the client
+   invoice. Remnants with both sides >= "أقل ضلع للبقايا المُرجعة" go back to stock automatically and are offered for the
+   next cuts. Open a saved layout from the history, change it and press احسب: the same layout, its stock deduction and
+   its returned remnants are updated (no double deduction). "تراجع عن الخصم" also takes the returned remnants back.
+ - Day filter next to month / year: orders list, factory account (rows and payments, print included), receivables
+   collections and payment-method ledgers.
+ - Factory account edit mode (وضع التعديل): ➕ on any row inserts a new row right after it (same date), not only at the end.
+ - Login screen redesigned: dark olive / brown / gold card, sharp logo with gold ring, name and tagline, language button
+   inside the card.
+
+WHAT'S NEW IN v14
+ - Month / year filters (orders, factory account, receivables, client statement, monthly archive) list only the
+   months and years that exist in the records, with "هذا الشهر" for a quick jump. Factory receiving has a day list
+   built from the receiving records ("اليوم" first). Date fields used for entering data keep the calendar.
+ - Closed months stay inside the app after they are archived to the computer. Automatic trimming was removed
+   (payments list, activity log, accessories log, saved dimension lists, label-scan records).
+ - الحفظ والنسخ -> "تنظيف البيانات القديمة" (Admin only, password): choose a closed month and what to remove
+   (closed invoices, finished orders, factory entries, payments & wallet entries, logs). A full backup is taken and
+   PDFs are saved in each month's folder first; only what was saved is removed. Balances do not change: factory and
+   wallet history up to that month become one "رصيد مُرحّل" line.
+ - Orders: Accountant, Manager and Admin can all create, edit and now delete an order (only while its invoice is
+   open and no pieces were received from the factory).
+
+WHAT'S NEW IN v13
+ - المديونيات: the Accountant now has the page (unlocked with the Accountant's own password, like the Manager):
+   balances, collections, payment-method sheets, recording a client payment directly on the page, and adding,
+   editing (✎) or deleting expenses in "فودافون كاش حساب المحل" (the wallet total updates).
+ - استلام المصنع: type or scan the order number alone -> the whole order is shown (pieces / received / remaining);
+   Enter again (or the button) confirms receipt of all remaining pieces. Piece codes and labels work as before.
+ - العملاء: a second click closes what is open (the selected client and its statement, an order view, a closed sheet).
+ - Example texts removed from the screens (pricing works exactly the same).
+ - Order numbers: whole numbers 0 to 7000. After 7000 the numbering starts again from 0; a number cannot be reused
+   inside the same round (the app offers to open the existing order instead). The order form shows the next number.
+   Piece numbers stay "order - piece" in the same order as the rows of the order/invoice; label barcodes use the
+   app's internal serial, so they never clash between rounds.
+
+WHAT'S NEW IN v12
+ - Monthly archive: at the start of each month (first Admin/Manager login) the previous month is saved inside the
+   backups folder as:
+     <backups>\2026-11 نوفمبر 2026\
+        Mohdaly-Backup-....mgbak                    (full encrypted backup)
+        حساب المصنع\حساب المصنع - 2026-11.pdf
+        المديونيات\المديونيات - 2026-11.pdf
+        الأوامر\الأوامر - 2026-11.pdf
+        العملاء\<اسم العميل>\الفواتير المنتهية\<اسم العميل> - <تاريخ الانتهاء>.pdf
+   Admin/Manager can also re-save any month from "الحفظ والنسخ" (it replaces that month's files).
+   A manually closed invoice is saved in <invoices folder>\<اسم العميل>\الفواتير المنتهية\<اسم العميل> - <التاريخ>.pdf
+ - New page "الحفظ والنسخ" (Accountant, Manager, Admin): save locations (backups / invoices / PDF exports), the backups
+   list, "back up now" and the monthly archive folders. Restore, wipe and user management stay on the Admin page only.
+ - "الكشوفات المنتهية" tab removed (closed sheets stay available under each client).
+ - "عملاء السيكوريت" is now "العملاء": search/pick a client to see the full account statement and all the client's orders.
+   Orders open there in view-only mode; editing is done from the Orders page only ("فتح في صفحة الأمر").
+ - تفصيل من المخزن: a new card adds the cut sizes to a client account (existing client, similar-name suggestion, or a new
+   client). The Accountant can enter the price per m² or per size; line totals and the grand total are calculated.
+   "PDF فاتورة" / print gives an invoice-style table (logo, client, date, sizes, counts, m², prices, total).
+
+WHAT'S NEW IN v11
+ - Factory account statement (كشف حساب المصنع): rows run oldest -> newest. Each order's waterjet metres, openings and
+   other add-ons are listed right under it. The "تعديل" button opens edit mode: pieces, m², price, total and add-on
+   amounts become editable (edited values are marked orange, ↺ returns a row to automatic), and a settlement line
+   (تسوية: + or - amount with a note) can be added. Every edit is written to the audit log.
+ - Enter in data-entry tables (order items, waterjet, openings, extras, dimensions) moves to the next cell; on the last
+   cell of a filled row it adds a new row and puts the cursor in it.
+ - Client payments: "طريقة الدفع" list (نقدي / فودافون كاش حساب المحل / فودافون كاش آخر / إنستا باي / شيك) instead of the note.
+   المديونيات -> "حسب طريقة الدفع": total per method and a ledger per method. The shop Vodafone Cash sheet has
+   expenses (مصروف) that reduce "الإجمالي في المحفظة", with a running balance and carry-in from earlier months.
+ - Prices: new type "طباعة"; a price table for add-on types (خطوط / لوجو / سادة / طباعة). The add-on price is added to
+   the base glass price automatically (10 مم 1100 + خطوط 200 = 1300 per m²). The order form shows the rate used and has
+   "سعر متر خاص لهذه الفاتورة" to override the rate for that invoice only (saved prices do not change).
+   The factory side keeps using the base glass price.
+ - Admin: wipe has an option "حذف حسابات المستخدمين الآخرين" (unticked = all accounts kept; ticked = only Admin accounts kept).
+ - Power-cut safety: the cutting screen's inputs are saved every step; after an unexpected shutdown you are offered
+   "استعادته" or "تجاهل" at login.
+ - Admin -> folders: choose the folders for backups, client invoices archive and PDF exports (📁 button opens a folder
+   picker; each folder is checked for write access before saving). PDF save dialogs open in the chosen folder.
+
+WHAT'S NEW IN v10.2
+ - Admin page (Admin only) -> "Data & backups":
+   * Create backup file: saves one .mgbak file in Documents\MohdalyBackups (encrypted; from v16 it opens on any PC).
+   * Upload & restore: choose a .mgbak file; a safety backup is taken first, then the data is replaced exactly.
+   * Wipe all data: step 1 take a backup now; step 2 (within 15 minutes) type the phrase + your password and confirm.
+     User accounts and core settings are kept so you can log in again.
+ - The shop-extras explanation line is removed (the add-on pricing itself is unchanged).
+
+WHAT'S NEW IN v10.1
+ - Closed invoices (الفواتير المغلقة): each row has View (items, payments, discount, remaining), Print and PDF.
+ - The Accountant can add new Securit accessories from the accessories page (no edit, delete or prices).
+ - The window title bar uses the app's dark brown/gold colours (Windows 11; Windows 10 shows a dark title bar).
+
+WHAT'S NEW IN v10
+ - Sketches: thickness is shown as "10 مم" (+ خطوط / لوجو / سادة when written). Each page image has a ✕ to remove it
+   (with or without the rows read from it). A red warning appears when the client name differs between uploaded images.
+ - Clients: a name close to an existing client (ignoring numbers, - / . and spaces) is never added silently; you choose
+   "add to the existing client" or "create a new client".
+ - Order form: the piece-options block is removed; no row is ever excluded. Glass-type quick buttons: خطوط / لوجو / سادة only.
+   Waterjet is split into "م طولي" (price per metre) and "الفتحات" (price per opening); factory: per metre / per opening.
+ - Cut from inventory: shows the main sheet size; when other sizes in stock fit the work you are asked
+   "استخدامها" or "الاكتفاء باللوح".
+ - Monthly closing: on a new month each client's invoice closes automatically and only the remaining balance opens the
+   new month; the factory page shows the balance carried from previous months + this month. Month/Year filters on
+   factory, client statement, receivables and saved orders (default: current month).
+
+WHAT'S NEW IN v9
+ - Upload: click the upload box to open the file picker window (add, reorder, remove, then "Read & fill"), or drag files straight onto it.
+   Glass type is written the shop way (10مم -> 10 مللي) plus any description on the sketch (شفاف / خطوط / لوجو ...);
+   quick buttons add a description. The client statement now shows the glass type of each order.
+ - Order form: glass pieces first; piece options (الدوبل / الشطف / الخرزان / السملي / ثقب) in their own section lower down.
+   The pricing block for processes is removed. Shop extras are added to the client's meter rate (500 + 200 = 700);
+   the factory keeps the base glass rate. Waterjet: per meter or per opening only. The small-pieces section is removed
+   (remnants returned to inventory are used automatically when cutting from stock).
+ - Price tables (client and factory): add, rename or delete any row; Enter moves to the next cell, Enter on the last cell adds a row.
+ - Factory section: Print and Export PDF work again (still password protected). Dashboard cards: Agra meters, 10 mm meters,
+   and every glass type above 10 m² this month; click a card to filter.
+ - Factory receiving: two tabs. "ما تم استلامه" opens on today's date with pieces/area received; scan or type 400-1,
+   Enter = check, Enter again = confirm. "المتبقي في المصنع" shows pieces and m² still at the factory and the open orders.
+ - Invoice header shows the logo and a correct date. Receivables page renamed "المديونيات والمستحقات الخارجية".
+ - Manager: a red/blue banner appears at the top as soon as an alert arrives (low stock, Accountant actions, daily summary).
+
+WHAT'S NEW IN v8
+ - Sketch reader: uploaded sketches are read automatically. Each drawn rectangle = one piece; the number on its side = length,
+   the number above/below it = width; hole/cutout callouts inside or beside a piece are ignored; "x2" inside a piece = quantity.
+   The header table (اسم العميل / التاريخ / نوع الزجاج / عدد القطع / ملحوظة / التخليع) fills client, the sketch's own date,
+   glass type, notes, and checks the piece count. The word أجرة anywhere marks the order as Agra.
+ - Arabic OCR fix: Arabic text from Windows OCR is no longer damaged on its way into the app (re-run Setup to install the fix).
+   If Windows has no Arabic OCR language, run Install-Arabic-OCR.bat once (asks for admin, uses Windows Update).
+ - Click a page image to open it full screen inside the app: zoom (+ / - / wheel / double-click), drag to pan, arrows for next page.
+
+WHAT'S NEW IN v7
+ - Securit orders: drag & drop many images / PDF pages at once. The sketch header is read for client name, the ORIGINAL date
+   on the sketch, glass thickness/type (e.g. 10mm) and the word Agra (أجرة); length, width and quantity are kept apart.
+   Unsure rows are highlighted - always review before saving.
+ - Factory receiving: scan a label OR type the code (e.g. 400-1). Enter = show the piece (size, glass, client),
+   Enter again = confirm receipt. Already-received pieces are warned.
+ - Factory section has two tabs: Factory account and Factory prices. Inside the locked section the Accountant can see
+   and update factory prices; new factory records take these prices automatically and records still without a price are filled.
+   Factory payments are still entered by the Manager/Admin. Shop extras never reach the factory record.
+
+FROM v6
+ - Cutting: every plan numbers its pieces 1,2,3... (left->right, top->bottom, sheet by sheet; restarts at 1 for each plan).
+   Optional private order no. + glass type -> "Piece labels" button: label shows "Order 400 - Piece 5", L x W, glass type, barcode.
+   Label sizes 10x10, 5x5, 10x5, 7x5 or custom. Pick a dedicated label printer once (saved on this PC); reports still use the normal printer.
+   Scan a label with a USB barcode scanner (keyboard mode, Enter suffix) -> piece marked "Cut" (green), duplicates warned (orange).
+ - Small pieces (offcuts): enter them under the pieces list; they are used first to save full sheets, unless the piece fits
+   inside a full sheet that is being cut anyway.
+ - Securit orders: private order no. (never written to the factory account), batch upload of many images/PDF pages as one order,
+   hole/cutout rows ignored, unit per row (m2 / linear m / piece), Double / Bevel / Kharazan / Samli, Waterjet (client price per m,
+   factory by meter / opening / m2), shop extras (client only), Agra orders (client price for the client, Agra cost for the factory).
+   Saving posts to: client account + factory account + factory pending balance. Similar client names are flagged.
+ - Client account: Total account / Received / Shop owner discount / Remaining. Closing an invoice locks it; any remainder rolls
+   over as the opening balance of the next invoice. A PDF copy goes to Documents\MohdalyClients\<client> (folder set by Admin).
+ - Factory (password re-entry each time, no print/PDF): Date, Operation name, Type, Pieces, Total meters, Meter price, Total;
+   filters; this month's meters / paid / remaining / sales. Prices hidden from the Accountant.
+ - Factory receiving: scan or tick pieces, save received batches, see what is still held at the factory.
+ - Receivables (Manager/Admin, password re-entry): money outside per client and collection movements.
+ - Manager notifications (bell + Windows notification), low-stock alerts (glass + Securit warehouse), daily summary at a set time.
+ - Safety: every save is written to a temp file, flushed to disk, then swapped in (previous copy kept as .bak and used if the
+   main file is damaged by a power cut). Full backup every 14 days, cache cleanup every 10 days (both adjustable by Admin).
+
+DATA in C:\Users\<you>\AppData\Local\MohdalyForGlass (encrypted, portable between PCs from v16). Backups: Documents\MohdalyBackups.
