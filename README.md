@@ -18,6 +18,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v6](v6/) | 2026-11-29 | App build 20. Sketch reader no longer needs red sizes: largest width and largest length per drawn piece by position; window cut-outs extracted as their own billed rows (panel quantity, marked shubbak); merged border sizes split; Gemini instructions updated. |
 | [v7](v7/) | 2026-11-29 | App build 21. Gemini removed (offline RapidOCR, Windows OCR, manual entry); takkaya numbers and narrow strips read correctly (13/13 sample sheets); glass type from the glass cell (never drilling size); clean client names only; OCR diagnostics on Save & Backup with retry and per-page isolation; New/Reset resets the order form. |
 | [v8](v8/) | 2026-11-30 | App build 22. Statement/invoice PDF import (payments, extra lines, dm unit, total rows excluded, new column order with notes); sketch red preference and vertical sizes; factory carry input, top note lines, card clean-up, Accountant payment lock; order form top New; documentation updated. |
+| [v9](v9/) | 2026-11-30 | App build 23. Imported statements post to the client account in one step (glass, extra lines, previous balance, payments with dates, also in Receivables; no duplicates on re-post); factory account notes column and full normal rows for the top new-row form and the insert row. |
 
 ## Adding a release
 
