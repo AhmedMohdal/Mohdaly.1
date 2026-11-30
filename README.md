@@ -21,6 +21,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v9](v9/) | 2026-11-30 | App build 23. Imported statements post to the client account in one step (glass, extra lines, previous balance, payments with dates, also in Receivables; no duplicates on re-post); factory account notes column and full normal rows for the top new-row form and the insert row. |
 | [v10](v10/) | 2026-11-30 | App build 24. Client-page 1% Vodafone Cash fee (Receivables keeps the full amount, client credited amount minus 1%); wallet edit mode edits received amounts in sync with the client account; Excel account statements for every client and the factory, rewritten after every change; factory payments for the Accountant; amount messages fixed. |
 | [v11](v11/) | 2026-11-30 | App build 25. Keyboard shortcuts (Ctrl+S with confirmation on orders, Ctrl+N, Ctrl+F, Ctrl+K, Esc); global search for clients, orders, piece codes and pages; side-by-side sketch review with click-to-correct (width / length / ignore); window qty follows its panel; opt-in correction examples saved locally. |
+| [v12](v12/) | 2026-11-30 | App build 26. Chrome skin (default) with the classic gold look as an option; bundled Alexandria font. |
 
 ## Adding a release
 
