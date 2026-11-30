@@ -27,6 +27,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v15](v15/) | 2026-12-01 | App build 29 - text rows (item + qty + amount) in orders and client accounts |
 | [v16](v16/) | 2026-12-01 | App build 30 - auto order number, archived numbers reused, label size fix |
 | [v17](v17/) | 2026-12-01 | App build 31 - PDF saved straight to the PDF folder, no save dialog |
+| [v18](v18/) | 2026-12-01 | App build 32 - statement totals in the table, carried balance box, text rows in file review |
 
 ## Adding a release
 
