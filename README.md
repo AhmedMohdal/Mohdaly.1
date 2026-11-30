@@ -30,6 +30,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v18](v18/) | 2026-12-01 | App build 32 - statement totals in the table, carried balance box, text rows in file review |
 | [v19](v19/) | 2026-12-01 | App build 33 - remember user name on login (password never saved) |
 | [v20](v20/) | 2026-12-01 | App build 34 - last user name always remembered on login |
+| [v21](v21/) | 2026-12-01 | App build 35 - remnants return automatically with the cut, labels button in the remnants card |
 
 ## Adding a release
 
