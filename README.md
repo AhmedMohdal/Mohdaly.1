@@ -25,6 +25,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v13](v13/) | 2026-12-01 | App build 27 - archive and other-clients pages, move orders, better image review |
 | [v14](v14/) | 2026-12-01 | App build 28 - form clears after save, New without dialog, archive after receiving |
 | [v15](v15/) | 2026-12-01 | App build 29 - text rows (item + qty + amount) in orders and client accounts |
+| [v16](v16/) | 2026-12-01 | App build 30 - auto order number, archived numbers reused, label size fix |
 
 ## Adding a release
 
