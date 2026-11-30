@@ -29,6 +29,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v17](v17/) | 2026-12-01 | App build 31 - PDF saved straight to the PDF folder, no save dialog |
 | [v18](v18/) | 2026-12-01 | App build 32 - statement totals in the table, carried balance box, text rows in file review |
 | [v19](v19/) | 2026-12-01 | App build 33 - remember user name on login (password never saved) |
+| [v20](v20/) | 2026-12-01 | App build 34 - last user name always remembered on login |
 
 ## Adding a release
 
