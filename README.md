@@ -23,6 +23,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v11](v11/) | 2026-11-30 | App build 25. Keyboard shortcuts (Ctrl+S with confirmation on orders, Ctrl+N, Ctrl+F, Ctrl+K, Esc); global search for clients, orders, piece codes and pages; side-by-side sketch review with click-to-correct (width / length / ignore); window qty follows its panel; opt-in correction examples saved locally. |
 | [v12](v12/) | 2026-11-30 | App build 26. Chrome skin (default) with the classic gold look as an option; bundled Alexandria font. |
 | [v13](v13/) | 2026-12-01 | App build 27 - archive and other-clients pages, move orders, better image review |
+| [v14](v14/) | 2026-12-01 | App build 28 - form clears after save, New without dialog, archive after receiving |
 
 ## Adding a release
 
