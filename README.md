@@ -38,6 +38,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v26](v26/) | 2026-12-01 | App build 40 - new other-clients group Saber |
 | [v27](v27/) | 2026-12-01 | App build 41 - reopen on last page, restart and force restart |
 | [v28](v28/) | 2026-12-01 | App build 42 - sketch reader fixes (short panels, hinge tokens), tested with the real OCR engine |
+| [v29](v29/) | 2026-12-01 | App build 43 - counters fix, labels from quick cut, perimeter linear metre, cut input checks |
 
 ## Adding a release
 
