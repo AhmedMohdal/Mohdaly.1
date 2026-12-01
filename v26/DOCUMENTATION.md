@@ -1,0 +1,496 @@
+# Mohdaly for Glass — Project Documentation
+
+App build **40** (GitHub release folder `v26/`). This document describes the system as it is today: architecture, data, the OCR pipeline, how glass sketches and dimension sheets are read, order entry and billing, the main workflows, the release/setup process, and known limitations.
+
+> Language note: the user interface is Arabic-first (right-to-left) with an English toggle. Arabic UI labels are quoted as they appear in the app so they can be found on screen.
+
+---
+
+## 1. Architecture
+
+### 1.1 Overview
+
+Mohdaly for Glass is a native Windows desktop app (Windows 10/11). It is a single window that hosts a web UI in Microsoft **WebView2**. There is no web server, browser or internet dependency at run time.
+
+```
+Setup.bat ─► setup.ps1 ─► builds MohdalyGlass.exe (C#, compiled on the PC)
+                          ├─ app.dat        packed UI files (payload/*)
+                          ├─ ocr\           offline OCR runtime + models
+                          └─ d_*.dat …      encrypted data files
+
+MohdalyGlass.exe
+  ├─ WinForms window + WebView2 control (dark olive/brown/gold title bar)
+  ├─ serves the UI from app.dat at https://app.mohdaly.local/ (virtual host, CSP locked)
+  ├─ data API:  GET/POST https://app.mohdaly.local/<store>  ->  d_<store>.dat (encrypted)
+  ├─ OCR API:   POST /ocr  (RapidOCR -> Windows OCR), POST /ocr-status
+  └─ host features: PDF export/print, label printing, backups, folder picker, notifications
+```
+
+### 1.2 Source files (package folder)
+
+| File | Role |
+|---|---|
+| `Setup.bat` | Starts `setup.ps1` (no admin rights needed). |
+| `setup.ps1` | Installs WebView2 parts, downloads the OCR engine, compiles the C# host, packs `payload\` into `app.dat`, creates shortcuts. Contains the full C# source of the host (the `$cs` here-string). **Must stay pure ASCII** (see §8.4). |
+| `ocr.ps1` | Windows built-in OCR (backup engine), called by the host per page. |
+| `Install-Arabic-OCR.bat` | Adds the Arabic language for Windows OCR (admin, Windows Update). |
+| `payload/index.html` | UI shell, all CSS, embedded logo images. |
+| `payload/app.js` | All UI logic (~400 KB, single file, plain JavaScript). |
+| `payload/pdf.js`, `pdf.worker.js` | PDF.js for reading PDFs (text layer + page rendering). |
+| `payload/qrcode.js` | QR code generator (qrcode-generator by Kazuhiko Arase, MIT) for piece labels (build 38). Loaded before `app.js`. |
+| `payload/icon.png`, `assets/mohdaly-logo.ico` | App icon. |
+| `assets/webview2/`, `assets/ocr/` | Optional offline-install files (see §8.2). |
+| `README.txt` | User-facing change log per build ("WHAT'S NEW IN vNN"). |
+
+### 1.3 `app.js` structure
+
+`app.js` grows by **layers**. Each build appends a block (`/* ===== vNN: … ===== */`) that adds translations, state and functions, and **wraps** earlier functions instead of rewriting them:
+
+```js
+const _renderOut15 = renderOut;
+renderOut = function () { _renderOut15(); /* add the new behaviour */ };
+```
+
+Rules that follow from this design:
+
+- Functions called by name (`function foo(){}` or `foo = function…`) can be wrapped; `const` arrow functions cannot.
+- A new layer must be inserted **before** the final bootstrap IIFE (`(async()=>{const cv=n=>…})()`), which loads settings/core/users and shows the login screen.
+- `ACT` is the global click-action table: `data-act="name"` on a button calls `ACT.name(dataset, button)`.
+- Translations live in `L.ar` / `L.en` and are read with `t("key")`.
+
+### 1.4 Data storage
+
+- Each store is one file `d_<name>.dat` (plus `history.dat`, `settings.dat`, `inventory.dat`) in `%LOCALAPPDATA%\MohdalyForGlass`.
+- Files are written safely: temp file → flush → swap, with the previous copy kept as `.bak` and used automatically if the main file is damaged (power cuts).
+- Format since build 16: portable `MGP1` (AES-256-CBC + HMAC-SHA256, key derived per store). The same data opens on any PC running this version. Older DPAPI (PC-bound) files are read on their own PC and rewritten portable at start-up.
+- Optimistic locking: every read returns `X-Rev`; a write with an outdated revision gets HTTP 409 and the UI shows the "data changed, reload" banner.
+- In a normal browser (no host) the UI falls back to `localStorage` (used only for development/testing).
+
+Main stores (`dbGet`/`dbSet`/`rmw` names):
+
+| Area | Stores |
+|---|---|
+| Users & settings | `users`, `uidx`, `core`, `settings`, `printers` |
+| Cutting | `u_<user>_hist` (layouts), `u_<user>_cut` (last stock deduction), `u_<user>_jbak`, `u_<user>_wip` (unsaved work), `dims` |
+| Stock | `inv` (glass sheets), `prices`, `acc`, `acclog` (accessories), `lows` |
+| Securit orders | `sorders`, `u_<user>_odraft`, `ctr` (order numbers), `cutscan`, `frecv` (factory receiving), `sarch` (archived orders, build 27) |
+| Clients & money | `clients`, `cidx`, per-client files, `cdone`, `colls` (payments), `vfexp` (wallet expenses), `cprice` (client prices) |
+| Factory | `facacc`, `facpay`, `facpr`, `fprice`, `factory` |
+| Logs & admin | `audit`, `notif`, `nseen`, `dsum`, `bk`, `march` (monthly archive), `cleanlog`, `ocrlog` (OCR diagnostics) |
+
+### 1.5 Roles and access
+
+Access depends **only on the role of the logged-in user**, the same on every PC. There are no machine-bound permission checks. The page table `RT` defines which pages each role sees:
+
+| Role | Pages |
+|---|---|
+| Accountant (المحاسب) | Quick cut, Cut from stock, Warehouse (**no prices**), Dimensions list, Securit orders, Clients, Factory receiving, Factory account, Receivables, Securit accessories, Save & Backup |
+| Manager | All Accountant pages with prices, plus Accessories warehouse, Reports, Notifications, Activity & audit |
+| Admin | Everything, plus the Admin page (users, core settings, restore, wipe, data clean-up) |
+
+- `canPrice()` is false for the Accountant: price columns, values and price fields are hidden.
+- Sensitive pages (Factory account, Receivables) ask for the user's own password again each time they are opened (`unlocked`).
+- Factory payments (دفعة للمصنع) can be added by every role that opens the Factory account page, the Accountant included; the carried-forward amount stays Manager / Admin.
+- Monthly archive / clean-up / wipe are restricted to Manager/Admin or Admin as described in the README.
+- Every change is written to the activity log (`audit`) with the user and old → new values.
+
+---
+
+## 2. OCR pipeline (offline only)
+
+Since build 21 there is **no online engine**. All reading happens on the PC.
+
+```
+page image (canvas, ≤ 2200 px long side)
+   │  PNG
+   ▼
+POST /ocr  ──►  RapidOCR (ONNX Runtime)  ── ok ─►  word boxes
+                   │ exception: retry once in the engine
+                   │ fails / missing / empty
+                   ▼
+                Windows OCR (ocr.ps1)     ── ok ─►  word boxes
+                   │ fails
+                   ▼
+           {"ok":false, why, err}  ──►  manual entry (cursor in the first empty size cell)
+```
+
+### 2.1 RapidOCR (primary)
+
+- Runtime: Microsoft ONNX Runtime **1.20.1** (`ocr\onnxruntime.dll`), called directly through its C API from C# (`RapidOcr` class in `setup.ps1`). C-API function indices are pinned for API version 20.
+- Models (`ocr\`):
+  - `det.onnx`: PaddleOCR **PP-OCRv4** text detection (DBNet), from the RapidOCR author (SWHL/RapidOCR).
+  - `ar_rec.onnx` + `ar_dict.txt`: Arabic recognition **PP-OCRv3** (no v4 Arabic model exists), from `monkt/paddleocr-onnx`.
+  - `en_rec.onnx` + `en_dict.txt`: English recognition **PP-OCRv5 mobile**, same source.
+- Detection: image resized (min side ≥ 736, max side ≤ 1920, multiples of 32), probability map → threshold 0.3 → connected components → box score ≥ 0.5 → expanded boxes (unclip 1.6).
+- Vertical numbers (written along a side) come out as a column of short boxes. These are joined and read rotated ±90°, keeping the more confident reading.
+- Recognition: every box is read by **both** models (height 48, CTC greedy decode):
+  - A clean English number wins, unless the Arabic reading contains a real word (≥ 2 Arabic letters). Then both are merged, e.g. `2 عدد`.
+  - A single stray Arabic letter (e.g. `و7` for `97`) loses to the English number.
+  - When the Arabic reading wins but dropped a number the English model saw, the number is added back.
+  - Arabic output is reordered like PaddleOCR's `pred_reverse`. Spaces and colons at run edges are fixed, and numbers are separated from Arabic words (`3قطع` → `3 قطع`).
+- Each detected line is split into word boxes (right-to-left for Arabic) because the sketch reader works on words.
+- Safety: the engine refuses to load when `msvcp140.dll` is older than **14.40**, because ONNX Runtime 1.20 can crash the process with an old Visual C++ runtime.
+- Recovery: a start failure is retried after 20 s, or at once with "إعادة فحص المحرك". A runtime exception on a page is retried once before Windows OCR is used.
+- Speed: model load ≈ 0.4 s (warmed in the background when the diagnostics card or status is requested); ≈ 1–2 s per page.
+
+### 2.2 Windows OCR (backup)
+
+`ocr.ps1` runs Windows.Media.Ocr with the Arabic engine (if installed) and the English engine. It returns ASCII-escaped JSON so Arabic survives the console code page. It is slower (≈ 1–2 s plus PowerShell start) and weaker on digits than RapidOCR.
+
+### 2.3 Host responses
+
+- `POST /ocr` → `{"ok":true,"engine":"rapid"|"win","why":"…","err":"…","langs":[…],"items":[{s,x,y,w,h,l,n,c}]}` or `{"ok":false,"why":"rapid-error+win","err":"<.NET exception text>"}`.
+- `POST /ocr-status` (body `reset` = re-check) → `{"rapid":bool,"rapidErr":"…","rapidLast":"<time> <last runtime error>","win":bool}`.
+
+### 2.4 Diagnostics (الحفظ والنسخ → "تشخيص قراءة الرسومات (OCR)")
+
+- Engine status (RapidOCR / Windows OCR ready or not) and the exact start error.
+- Last RapidOCR runtime error with date and time.
+- Page-by-page history (last 400 pages, store `ocrlog`): time, user, file / page, engine used, reason for fallback, exact error text, duration.
+- Filter "الأخطاء فقط", button "إعادة فحص المحرك", "مسح السجل" (Admin only).
+- Every error is also written to the activity log as `ocr error`; each batch adds an `ocr engines` summary.
+- The order form shows only a short result toast and points here when pages failed.
+
+### 2.5 Batch processing
+
+- One upload can contain many images and PDF pages (tested with 26 pages).
+- **Each page is isolated** (`try/catch` per page): a damaged file or a failing page is logged and skipped. It never stops the batch and never carries state into the next page.
+- PDF pages with a real text layer (≥ 20 characters) are read from the text layer without OCR.
+- "⏹ إيقاف القراءة" stops reading. The form stays usable during reading, and anything typed meanwhile is kept.
+
+---
+
+## 3. Reading rules
+
+### 3.1 Glass sketches (Securit orders upload)
+
+Reference format: a purple header table, then one drawn rectangle per glass piece.
+
+**Header table** (`readHeader`, labels in one row, values under them):
+
+| Label | Field | Rule |
+|---|---|---|
+| الفرع | branch | informational |
+| اسم العميل | client | see §3.3 |
+| التاريخ | date | converted to ISO date if it parses |
+| نوع الزجاج | glass type | thickness **3–19 mm** + colour, see §3.2 |
+| التخليع | fitting | added to notes |
+| التخريم | drilling size | added to notes; **never** used as glass type |
+| عدد القطع | piece count | checked against the pieces found (mismatch → rows marked, toast) |
+| ملحوظة | notes | order notes (only when the notes field is empty) |
+
+The word **أجرة** anywhere on the sheet marks the order as Agra.
+
+**Pieces** (`findRects` + `readPieces`):
+
+1. Rectangles are detected from long horizontal/vertical dark line segments.
+   - A rectangle that holds two or more rectangles, or spans more than 80 % of the page, is treated as a page frame and dropped.
+   - A panel holding one inner rectangle is kept.
+2. A rectangle drawn **inside** a panel is a **window / cut-out (شباك)**. It becomes its own row (see §4.3).
+3. Numbers are assigned by **position** (colour is not required):
+   - **Width**: a number above or below the rectangle (outside, within ~1.9 text heights), or just inside its top/bottom edge and roughly centred.
+   - **Length**: a number beside the left/right edge, inside near the edge or just outside it.
+   - Numbers outside every panel go to the nearest panel edge.
+   - **Narrow strips** (width < 2.6 × the number's width, or < 22 % of the height): every number inside counts as a length, except one right on the top/bottom edge.
+   - **Vertically written numbers** (text running along a vertical arrow, e.g. `64`, `78` inside a transom or a short wide panel) are always lengths, wherever they sit in the panel.
+   - Numbers in the middle of a panel are not sizes.
+   - Arrow characters stuck to a number by OCR (`64→`, `←207`) are removed before reading.
+4. When a piece has several widths or lengths (slanted / trapezoid pieces, a size on both sides), the **largest width and largest length** are used (bounding size).
+   - When the sheet writes sizes in **red**, red candidates win on that axis (black hole/hinge offsets such as 101, 172, 138.5 never beat a red 64).
+   - Without red (black-and-white sheets), the largest candidate wins; hole, hinge and offset numbers are usually smaller.
+5. Excluded from sizes:
+   - numbers below 5 (hole diameters like 2.5, 3, 4);
+   - numbers pointed at by **"تكاية …"** labels (supports, locks, hinges; zone ≈ 1.5 label widths left, 2.5 right, 6.5 text heights below the label), e.g. 221 / 101;
+   - quantity numbers.
+6. **Quantity**: `عدد N` inside a panel (either order, merged or separate tokens), `xN`, `×N`, or `N قطعة`. Default 1.
+7. A size missing on one axis is estimated from the drawn proportions (rounded to 5) and the row is marked.
+8. A row is **marked for review** (orange) when:
+   - a size is estimated or missing;
+   - more than two candidates were found on one axis;
+   - the result contradicts the drawing (drawn clearly taller than wide but length < width, or the reverse).
+9. Units: when every value is large (> 650) the sheet is taken as millimetres and divided by 10.
+   A sketch date is used only when its year is between 2015 and next year (stray numbers like `2.50 / 20` never become a date).
+10. Two sizes either side of a panel border read as one token (`217.5217.5`) are split.
+11. **Sheets without drawn rectangles** fall back to the table/free-text reader (§3.4).
+
+Field mapping: **length (الطول) = side number**, **width (العرض) = top/bottom number**.
+
+**Side-by-side review and click-to-correct** (Securit order upload):
+- Every row read from a sketch keeps its rectangle (`bx`), the number tokens chosen for length / width (`lt`, `wt`) and all candidates (`cl`, `cw`), normalised to the page (0–1). Each page keeps all its number tokens (`pgTok`, session only; not saved in the draft).
+- Focusing a row's cell opens the **"المراجعة على الصورة"** panel (bottom-left): the page image, the row's rectangle (gold), the chosen length (green) and width (red), and every number on the page as a clickable box.
+- Clicking a number opens **عرض / طول / تجاهل**: set the row's width or length to that number, or ignore it (if it was the chosen value, the next-largest remaining candidate is used; with none, the cell is emptied and marked). Every correction is logged (`sketch correction`).
+- ✕ turns the panel off (setting `sbs`), "👁 المراجعة على الصورة" turns it on again. Page images live only for the session (large images are not saved in the draft), so the panel works right after the upload.
+- **Window quantity**: a window row is linked to its panel (`rid` / `wof`) and follows the panel's quantity until the window quantity is changed by hand (`wq`).
+
+### 3.2 Glass type
+
+- The thickness is taken from the glass-type cell first. Only **3–19 mm** counts as glass thickness, so a drilling size such as 25 mm is never used.
+- A match preceded by تخريم / ثقب / خرم is skipped.
+- Inside the glass-type cell a tight `10مم` read as `10 م` is accepted.
+- Colour (شفاف, فاميه, رمادي, برونز, …) found right after the thickness and add-ons (خطوط, لوجو, سادة, طباعة) are appended. Example: `10 مم شفاف`.
+- Pricing treats `X مم شفاف` and `X مم` as the same glass (clear is the base price), so the fuller type does not drop to the default rate.
+- The order's glass type is filled only when the field is empty.
+
+### 3.3 Client name
+
+- Cleaned: digits removed and label words rejected. It needs ≥ 3 letters, fewer than 3 digits in the raw text, and ≤ 50 characters. Values like `118` are never accepted.
+- Filled into **العميل** only when it matches a saved client exactly (by normalised name).
+- Otherwise it is shown as a hint next to the field ("اسم من الرسمة (اختياري): استخدام «…»"), with up to 3 similar saved clients to pick. The field stays empty until the user chooses.
+- When several sketch pages name different clients, a mismatch warning is shown.
+
+### 3.4 Dimension sheets, tables and statements (PDF import / text pages)
+
+Used by "استيراد PDF" (Dimensions list / cutting) and by order pages without drawings:
+
+- Text-layer PDFs are read directly; scanned PDFs (< 30 characters of text) go through OCR (first 6 pages).
+- `parseSheet` groups words into lines.
+  - A line with at least two of the column keywords for length (طول), width (عرض) and quantity (عدد) is taken as the header. Following rows are read by column position; unknown columns are kept as named extras.
+  - Rows without a header use the free-text pattern (e.g. `120 x 80 x 2`).
+- **Total rows are never pieces**: a row whose description is "الإجمالي", "إجمالي العدد", "الإجمالي الكلي", "المجموع" or "total" is dropped (statement files keep it only as a check value).
+- The unit is guessed per file: > 650 → mm, ≤ 6 → m, otherwise cm. It can be changed on the review page.
+- Results open on the **review page** (مراجعة بيانات الملف): include/exclude rows, edit cells, set the unit, then cut directly or send to the Dimensions list. OCR-read rows are marked for checking.
+
+**Client statements / invoices** (a header that also has money columns). Column names are matched loosely; PDF text quirks such as `اإلجمالي` / `األمتار` are handled.
+
+| Column in the file | Meaning in the app |
+|---|---|
+| إجمالي الأمتار / الأمتار / المساحة | area (shown re-calculated in m² from the sizes and unit) |
+| سعر المتر / السعر | price per m² (editable) |
+| الإجمالي / القيمة / المبلغ | line amount (kept from the file; recalculated when the price is edited) |
+| ملاحظات / ملحوظة | notes (editable) |
+| الواصل / المدفوع | **payment** → statement box, not a table column |
+| التاريخ | payment date of that payment |
+| الباقي / المتبقي | remaining on the sheet (shown for comparison) |
+
+- Money is read with thousands separators and signs (`1,622` = 1622, `-12,898` = −12898).
+- **Unit from the money**: amount ≈ price × area × qty, so the sheet's unit is inferred (mm / cm / **dm** / m). Example: `21 × 7.8` with 990/m² and 1,622 → decimetres (1.64 m²). The review page offers a `dm` unit.
+- Mirrored glass types from PDFs are fixed (`ممشفاف10` → `10 مم شفاف`).
+- Rows **without sizes** but with a description and an amount / price / qty are **extra lines** (e.g. حفر, مفصلة منطبق, عود بو أسود). A line named قديم / رصيد سابق is the **previous balance**.
+- Review table column order: type · length · width · qty · **إجمالي الأمتار · سعر المتر · الإجمالي · ملاحظات** (no الباقي / payment-date columns).
+- Under the table, the **statement box** shows the extra lines (include/exclude, edit qty / price / amount / notes), the payments (الواصل with dates), and the totals: glass total, extras total, previous balance, total paid, **remaining (calculated)**, and the sheet's own الباقي.
+- PDF / print of the review page uses the same columns and adds the statement box.
+- "إرسال إلى قائمة المقاسات" sends the glass rows with their **price per m²**.
+- **"ترحيل لحساب العميل"** (in the statement box): pick a saved client (or a new one, with similar-name check) and the whole statement is posted to the client account in one step:
+  - one line for the glass (`stmt`, total of the included rows, with the sizes / prices as items),
+  - one line per included extra line (`extra`) and the previous balance (`old`, "رصيد سابق (قديم)"),
+  - every الواصل as a client payment dated from the sheet (today when the sheet has no date), also listed in المديونيات (`colls`).
+  - Posting again updates the same lines and payments (shared reference), so nothing is doubled; lines removed from the statement are removed again. Posting is refused when the client invoice holding these lines is already closed.
+
+---
+
+## 4. Order entry and billing (أوامر السيكوريت)
+
+### 4.1 Order form
+
+- Header: private order number (whole numbers 0–7000, cycling, no duplicates in a cycle; "use next number" button), client, date, default glass type (quick buttons خطوط / لوجو / سادة / طباعة), Agra, notes, special m² price for this invoice.
+- Items table: glass type (optional per row), length, width, quantity, unit (m² / linear m / piece), price. The window badge "🪟 شباك" marks cut-out rows.
+- **Keyboard flow**: Enter moves to the next cell; Enter on the last cell of a filled row adds a new row and focuses it.
+- Waterjet (linear metres) and openings (per opening) tables; shop extras (client only).
+- Upload box: click or drag images / PDFs (many at once, reorder in the picker); thumbnails with full-screen zoom viewer; a ✕ per page removes it (with or without its rows).
+- Draft auto-saved per user (`odraft`). "جديد" at the **top of the order form** (and the header "جديد / إعادة ضبط") clears the order form like the bottom "جديد" (asks first when something is entered; saved orders are untouched).
+- Removing an uploaded page image never changes the header fields (client, date, default glass type, notes, Agra, special price, order number).
+
+### 4.2 Billing
+
+For each item (`itemCalc`):
+
+- area = length × width / 10 000 (m²); measure = area × qty (m²), length × qty (linear m) or qty (pieces);
+- rate = row price, else the invoice's special rate, else the client price table for the row/order glass type (`cGlass`: base glass price + add-on price, e.g. 10 مم 1100 + خطوط 200 = 1300);
+- amount = measure × rate; shop extras are added per unit for the client only.
+
+Order total = glass + extras + waterjet + openings.
+
+- The **factory side** always uses the base glass price (factory prices page), never shop extras.
+- Agra orders: client price for the client, Agra cost for the factory.
+- Saving an order posts to the client account, the factory account and the factory pending balance.
+
+### 4.3 Window cut-outs in billing
+
+A window (inner rectangle) found on a sketch becomes its own row:
+
+- with its own width × length;
+- with the **same quantity as its panel**;
+- with the order's glass type (same rate);
+- marked "🪟 شباك".
+
+It is counted in pieces, area and the customer total. Example: a sheet marked "8 + 2 شباك" gives 8 panel rows + 2 window rows = 10 pieces.
+
+### 4.4 Client payments and the 1 % Vodafone Cash fee
+
+- Client page → account → "إضافة واصل": amount + payment method. With **فودافون كاش** (shop account or other) a **"رسوم تحويل 1%"** box appears (off by default).
+- With the box ticked, the amount typed (e.g. 1,500) is what Receivables (المديونيات / `colls`) records, and the client is credited **amount − 1 %** (1,485) in الواصل. The payment keeps `gross` and `fee`, and a live line shows "الواصل في الحساب: 1,485".
+- The Receivables page payment form is unchanged (no fee option there).
+- In the shop wallet (فودافون كاش حساب المحل) **edit mode**, a received payment's **amount** and its 1 % fee can be edited; the change follows into the client account payment (net = amount − fee) and the Excel statement.
+- Money forms show "أدخل المبلغ (الدفعة)" when the amount is missing. The wallet's add-expense form has no 1 % box (fees are set per payment, or in edit mode).
+
+### 4.5 Excel account statements (auto-updated)
+
+- Every saved change to a client account (`saveClientFile`) or to the factory account (`facacc`, `facpr`, `facpay`, `faccarry`) schedules an Excel export (≈ 2 s debounce):
+  - client: `<client-invoices folder>\<client>\كشف حساب <client>.xlsx` — invoices with carried balance, lines, payments (with fee notes), discount, running balance and totals;
+  - factory: `<backups folder>\حساب المصنع\حساب المصنع.xlsx` — one sheet per month: carried amount, rows (date, name, type, pieces, m², price, total, notes), month total, paid, remaining, and the month's payments.
+- The page builds a real `.xlsx` (Office Open XML, right-to-left sheets, store-only zip with CRC-32); the host route `POST /file-save?k=ar|bk&r=<root>&d=<folder>&f=<file.xlsx>` writes it (temp file + replace). Only `.xlsx` names are accepted; folder and file names are sanitised.
+- If the file is open in Excel it cannot be replaced: the app shows "ملف Excel مفتوح…" (at most every 10 min), logs `excel locked`, and retries every minute (up to 10 times).
+- الحفظ والنسخ → "ملفات الإكسل (كشوف الحساب)": last update time and "تحديث كل الملفات الآن" (rebuilds every client and the factory workbook).
+
+### 4.6 Correction examples (opt-in)
+
+- الحفظ والنسخ → diagnostics card → **"حفظ التصحيحات كأمثلة اختبار"** (off by default, per PC).
+- When on, correcting a sketch row (manual edit of length / width / qty, or click-to-correct) saves, after 2.5 s, the page image and the expected rows to `<backups folder>\أمثلة القراءة\<yyyymmdd-hhmmss>-<page>\` (`page.jpg`, `expected.json` with file name, time, user and rows: w, l, q, window, fixed). The files stay on that PC (never uploaded); they are meant for testing reader changes on real cases.
+
+### 4.7 Clients, invoices and monthly closing
+
+- Client account: total, received, shop-owner discount, remaining.
+- Closing an invoice locks it; the remainder rolls over as the opening balance of the next invoice; a PDF is archived under the client's folder.
+- **Monthly closing**: on a new month every client's invoice closes automatically and only the remaining balance opens the new month (balance-only rollover).
+- Monthly archive (first Admin/Manager login of a month): full backup + PDFs (factory account, receivables, orders, closed invoices) in `<backups>\<yyyy-mm …>\`.
+- Data clean-up (Admin, password): chosen closed month, backup + PDFs first, balances unchanged (history becomes one "رصيد مُرحّل" line).
+
+### 4.8 Order categories: shop / archive / other clients (build 27)
+
+- Order form bar above the upload box (new orders only): `ordF.cat` = `""` shop (default) · `"arch"` archive · `"oth"` other client with `ordF.grp` = `ma` (عملاء محمد احمد) / `mn` (عملاء محمد نبيل) / `sb` (عملاء صابر, build 40) / `ot` (عملاء أخرى).
+- **Archive**: `ordSave` → `archSave` writes the order to store **`sarch`** only (no number needed, no client line, no factory rows). Clients page → 🗄 الأرشيف: تعديل (loads it into the form with `archId`; saving as archive updates it), تنفيذ (choose shop / other → number from `nextOrdNo()` if empty → normal save; entry removed from `sarch` on success), حذف (password-free, logged).
+- **Other client**: saved to `sorders` with `cat:"oth"`; `postFactory` runs as usual, `postClientLine` / `pickClient` are bypassed (flag `OTH27`), so no client account line and nothing in Receivables (`cidx`). Clients page → 👥 عملاء أخرى lists them per group. Shop client order lists hide `cat:"oth"` orders.
+- **Moves** (`ordMove(id,to)`): shop → oth (client line removed, factory kept) · shop/oth → arch (client line and factory rows removed; `frecv` removed only when nothing was received, otherwise kept and the question shows the count; record copied to `sarch`) · oth → shop (client line posted via `pickClient`) · oth → oth (change group). Refused when the client invoice holding the line is closed. All logged (`order move`).
+- Build 28: a successful save clears the form (`ordLast` bar: open / labels); "جديد" on the orders page clears without a dialog (`ordClear`).
+- Build 29 text rows: "+ إضافة صف" asks sizes / text. A text item (`txt:true`, `desc`, `q`, `pr`) counts as qty × amount in `ex` (shop extras), never in pieces, area or factory rows. On save they move to `o.tx` = [{d,q,pr}] (added to `ordTot`); `txIn()` puts them back into `items` when the form renders. Client account manual text line has a qty box (`mn_q2`).
+- Build 30 numbers: a new non-archive form gets `no` automatically (`noAuto`, cleared when typed). `nextNo2()` = first number in `ctr.free` not taken in its cycle, else highest number of the current cycle + 1. `ordMove(...,"arch")` adds the number to `ctr.free`; saving a new order removes it. If an auto number was taken meanwhile, save picks the next one silently.
+- A saved order's category changes only through the move buttons (shown in the order form and the client's order list).
+
+
+---
+
+## 5. UI and workflow features
+
+| Area | Highlights |
+|---|---|
+| Login | Dark olive/brown/gold card, logo, language button in the card; 5 failed attempts → 30 s lock. The last user name (build 34, always; build 33 had a checkbox) is saved in the per-PC `settings` store (`ruser`), fills it and focuses the password; the password is never stored. |
+| PDF export | Message `pdf\|<orient or size:WxH>\|<kind>\|<folder>\|<name>` → host `ExportPdf` writes `<folder>\<name> yyyy-MM-dd HHmm.pdf` (never overwrites: `-2`, `-3`…) with no dialog; folder = `core.pdfDir`, else Documents\Mohdaly PDF. Replies `pdf-ok` then `pdfpath\|<path>` (toast). `<name>` is added in JS (v31) from the label title or the print header `#printArea .ph .pc span`. |
+| Default printers | Storage page card (build 36): `settings.lblPrinter` (labels, host `lprint`) and `settings.docPrinter` (all other prints). `window.print()` is wrapped: with a doc printer set and `body.pa` active (not `lbp`), it posts `dprint\|<printer>\|<portrait/landscape from #pgcss>`; host `PrintDoc` → `PrintAsync`; the print area is held until `dprint-ok/fail`. |
+| Label printing | Host `PrintLabels` (WebView2 `PrintAsync`) sets `MediaSize = Custom` + `PageWidth/PageHeight` (inches) + zero margins (build 30; without Custom the size was ignored). The driver must also list the label size (custom stock) and be calibrated for gap / black mark; a size the driver does not support falls back to its default. |
+| Quick cut / Cut from stock | Guillotine optimiser with time-boxed random restarts. Options: kerf, smallest reusable remnant, piece rotation, **automatic sheet rotation** (swap L/W when it lowers waste). "Best layout" card with the lowest waste % and the variants tried. Remaining pieces listed smallest → largest. Labels with barcodes, scan to mark cut. |
+| Stock cut saving | A layout is saved on Optimize, "حفظ التفصيل", print, PDF, image, labels or client invoice. Usable remnants (≥ "أقل ضلع للبقايا المُرجعة") return to stock automatically. Saved layouts can be reopened and edited in place; the deduction and returned remnants are updated, with no double deduction. "تراجع عن الخصم" undoes both. |
+| Warehouse (إدارة المخزن) | Sheets by type and size; prices hidden for the Accountant; low-stock alerts. |
+| Dimensions list | Sheets of sizes per client, send to cutting, finalize to client sheet. The "الإجمالي الكلي" total row appears only once a row has both sizes. |
+| Factory receiving | Scan or type a piece code or order number; Enter confirms; received / remaining views by day. |
+| Factory account | Month / year / **day** filters. Cards: month m², **مُرحّل من الشهور السابقة**, paid this month, remaining, Agra m², 10 mm m², and other types above 10 m² (a single 10 mm type is not shown twice; the monthly sales card was removed). Table columns: date, operation / client, type, pieces, m², price / m², total, **ملاحظات** (notes, editable in edit mode, included in print / PDF). Edit mode (✏️ "وضع التعديل"): orange overridden values; the **new-row form** sits **above** the table and works like a normal row — date, name, type, pieces, m², price / m², total (optional), notes; Enter moves through the fields and saves on the last one. A row with type / pieces / m² / price is saved as a regular (manual) glass row, an amount alone as a settlement, a note alone as a note line; the new row is **pinned to the top**. ➕ inserts the same full row after any row. Manager/Admin can type the **carried-forward amount** for the month in edit mode (empty = automatic; later months continue from it; every change logged). **Factory payments**: Manager/Admin only — the Accountant sees a 🔒 note. Print / PDF (password). |
+| Receivables (المديونيات) | Balances, collections, payment-method ledgers, day filter. **فودافون كاش حساب المحل**: optional **1 % transfer fee** per entry (off by default), fee column and totals, top "تعديل" edit mode with instant recalculation; every change logged (user, old → new, fee change). |
+| Save & Backup (الحفظ والنسخ) | Save locations, backups (folder + single `.mgbak` file), monthly archive, OCR diagnostics (§2.4). |
+| Safety | Step-by-step auto-save of the cutting screen (`wip`), offered for recovery after a power cut ("استعادته" / "تجاهل"). |
+| Filters | Month/year lists only show months that exist in the records; day filter on orders, factory account and payment ledgers. |
+| Notifications | Manager/Admin bell + Windows notifications (low stock, Accountant actions, daily summary). |
+| App look (skin) | Default **Chrome** skin (v26): silver gradient background with two slowly drifting soft colour glows, glass cards / sidebar / header, iridescent pill buttons and active tab with a moving sheen, Alexandria font (bundled offline: `payload/alexandria-ar.woff2`, `alexandria-la.woff2`, SIL OFL in `alexandria-OFL.txt`). The previous gold look stays available: الحفظ والنسخ → **شكل البرنامج** → «الكلاسيكي (دهبي)». Stored per PC in `localStorage` key `mgui_skin` (`html.classic`). CSS lives in the `/* v26: chrome skin */` block of `index.html` (selectors `html:not(.classic) …`). Only cheap animations (transform on 2 background layers + sheen on primary buttons) are re-enabled; the global animation-off rule still applies everywhere else for speed. Host serves `.woff2` as `font/woff2`. |
+| Keyboard | Enter flow in tables; **Ctrl+S** save on the page (orders ask first: "حفظ وترحيل" posts to client + factory; cutting saves the layout / optimises; dimensions list saves), **Ctrl+N** = the page's "جديد", **Ctrl+F** = the page's search box (or global search), **Ctrl+K** = search everything, **Esc** closes the open window (search, menus, insert row, notification banner, review panel, dialogs). Arabic keyboard letters for the same keys work too. |
+| Global search (Ctrl+K) | One box: client names (fuzzy), order numbers, piece codes / label barcodes and page names; ↑↓ + Enter opens the client statement, the order, factory receiving for the piece, or the page. Only pages the user's role may open are offered. |
+
+---
+
+## 6. Release and setup structure
+
+### 6.1 Install / update on a PC
+
+1. Copy the release folder (e.g. `v7\`) to the PC and run `Setup.bat` (no admin). Re-running Setup on a PC that has the app **updates it and keeps all data**.
+2. Setup does the following:
+   - clears the "downloaded" mark on the package files;
+   - installs the WebView2 Runtime if missing, then downloads the Microsoft-signed WebView2 .NET parts (nuget.org, or `assets\webview2\*.nupkg`);
+   - downloads the OCR models (≈ 22 MB, **SHA-256 pinned**) and ONNX Runtime 1.20.1 from nuget.org (≈ 110 MB download, 12 MB kept; **Microsoft signature + SHA-256** checked). It caches them, so later runs don't download again;
+   - installs the Visual C++ runtime (one UAC prompt) when `msvcp140.dll` is missing or older than 14.40;
+   - compiles `MohdalyGlass.exe`, writes `app.dat` (`MGA1` + packed `payload\`) and creates the Desktop / Start-menu shortcuts.
+3. If any OCR step fails, the app still works with Windows OCR.
+
+Offline PCs: put `det.onnx`, `ar_rec.onnx`, `ar_dict.txt`, `en_rec.onnx`, `en_dict.txt` and `microsoft.ml.onnxruntime.1.20.1.nupkg` in `assets\ocr\` before running Setup.
+
+### 6.2 GitHub versioned releases
+
+- Repository: `https://github.com/AhmedMohdal/Mohdaly.1.git` (public); local clone `E:\projects\workshop\Num 19\Mohdaly.1`.
+- Each release is a new ascending folder `v1/`, `v2/`, …; existing folders are never changed. The root `README.md` lists each folder with its date and summary.
+- Release command (from the repo root):
+
+  ```powershell
+  .\release.ps1 -Source "E:\projects\workshop\Num 19\Mohdaly-for-Glass-Setup" -Summary "What changed"
+  ```
+
+  It pulls first, refuses `.ps1` files with non-ASCII characters (without BOM), copies the package to the next `vN/`, adds the README row, commits and pushes.
+- `.gitignore` keeps data (`*.dat`, `*.mgbak`, backups), secrets, build output (`*.exe`, `*.dll`, `*.nupkg`, `*.zip`) and caches out of the repository.
+
+### 6.3 Version mapping
+
+| GitHub folder | App build | Main content |
+|---|---|---|
+| v1 | 15 | Warehouse for Accountant, cutting improvements, saved/editable stock cuts, day filter, insert row, login redesign |
+| v2 | 16 | Role-only permissions, portable data format |
+| v3 | 17 | Vodafone Cash wallet 1 % fee + edit mode |
+| v4 | 18 | Dual OCR (online + offline) |
+| v5 | 19 | RapidOCR runtime fix, outer panel sizes |
+| v6 | 20 | Colour-free sizes, windows as billed pieces |
+| v7 | 21 | Online OCR removed, takkaya/strip fixes, glass type and client fixes, OCR diagnostics, New/Reset fix |
+| v8 | 22 | Statement/invoice import (payments, extra lines, dm unit, total rows), sketch red preference + vertical sizes, factory carry input / top lines / card clean-up, order top "جديد" |
+| v9 | 23 | Statement posting to the client account (glass, extras, old balance, payments → also Receivables), factory full new rows + notes column |
+| v10 | 24 | Client 1 % Vodafone Cash fee, wallet payment-amount editing synced to the client, auto-updated Excel statements (clients + factory), factory payments for the Accountant, amount messages |
+| v11 | 25 | Keyboard shortcuts (Ctrl+S/N/F/K, Esc), global search, side-by-side sketch review with click-to-correct, window qty linked to its panel, opt-in correction examples |
+| v12 | 26 | Chrome skin (default) with the classic gold look as an option; bundled Alexandria font |
+| v13 | 27 | Order categories (shop / archive / other clients in 3 groups), archive + other-clients pages, moving orders between them, review panel for every row + add missed piece + page switcher, similar-client alert after reading |
+| v14 | 28 | Form clears after a successful save (last-saved bar: open / labels), "جديد" clears with no dialog, archive allowed after factory receiving |
+| v15 | 29 | Text rows (item + qty + amount) in orders and client accounts; category hint removed |
+| v16 | 30 | Auto order number + archived numbers reused (`ctr.free`), compact-name client auto-link, label print `MediaSize = Custom` |
+| v17 | 31 | PDF export without a save dialog: straight into the PDF folder, named after the document, "saved" note |
+| v18 | 32 | File review: totals as table rows ending with "الباقي", manual المترحل (`rev.stmt.carry`, posted as `<ref>:carry`), "+ إضافة صف" sizes / text (text = statement extra line, delete = hidden `del`) |
+| v19 | 33 | Login "remember user name" (per PC, `settings.ruser`; password never stored) |
+| v20 | 34 | Login: remember box removed — last user name always remembered |
+| v21 | 35 | Cut from stock remnants card: auto-return status, one "تقطيع وترحيل" button (`cutsave`) for a preview result, labels button |
+| v22 | 36 | New piece label (wave header, logo, factory line, `order-piece` number, client/size/type/date/notes table); default label + normal printers per PC (`settings.lblPrinter`, `settings.docPrinter`, host `dprint`) |
+| v23 | 37 | Label: number as table row "رقم الأوردر", date/notes on every size, `.cmp`/`.xs` shrink for short labels |
+| v24 | 38 | QR code per piece on labels (`payload/qrcode.js`, MIT), switch QR / barcode / both (`settings.lblCode`) |
+| v25 | 39 | Stress-test fixes: `nextNo2` newest freed number first + current cycle only; labels: logo via CSS `--logo-mark`, QR SVG run-merged + cached (`QRC`) |
+| v26 | 40 | Other-clients group `sb` (عملاء صابر) |
+
+---
+
+## 7. Known edge cases and limitations
+
+- **Hole numbers near panel edges.** Sizes are chosen by position plus "largest wins". A hole/hinge number written near a panel edge that is *larger* than the real size on that axis would be picked. Such rows are not always marked, so always check the review table.
+- **"تكاية" labels.** The exclusion only works when RapidOCR reads the word تكاية. If the label is not recognised, the offset numbers fall back to "largest wins", which normally still keeps the outer size.
+- **OCR misreads.** RapidOCR can misread digits on faint or grey scans (tests: 13/13 sheets exact in colour; 11/12 on black-and-white copies). Windows OCR misreads more digits (9/12 on the same set).
+- **Slanted panels** are reported as their bounding size (largest width × largest length), not as trapezoids.
+- **Small numbers squeezed between arrows** (e.g. `↔10↔` on a narrow strip) may not be read by RapidOCR. The width is then estimated from the drawing and the row is marked orange — correct it by hand.
+- **Red preference** only helps when the sheet uses red for outer sizes; on black-only sheets a large black offset near an edge can still win.
+- **Excel statements** are rewritten whole on each change (they are reports, not an input): edits made inside the Excel file are overwritten by the next change in the app.
+- **Wallet ↔ client sync** finds the client payment by its link id (`pid`, new payments) or, for older payments, by time (± 10 s) and amount; a payment inside a closed client invoice is not changed.
+- **Statement import**: the unit is inferred from amounts only when price and amount columns exist; otherwise the size-based guess is used (check the unit selector). Posting a statement uses today's date for the glass / extra lines (the sheet's own dates are kept only for payments); a statement posted into a month that is later closed cannot be re-posted.
+- **Handwritten sketches** without clear straight rectangles may fall back to the table reader or need manual entry.
+- **Window quantities** follow the panel quantity; a window present on only some copies of a panel must be corrected by hand.
+- **Client names** misread by OCR are offered, never auto-filled, unless they match a saved client exactly. A new client needs one click or typing.
+- **Header table layout.** The reader expects labels in one row with values underneath. Other layouts use the free-text fallback, which is less reliable.
+- **Units.** mm is assumed only when every value is > 650; mixed-unit sheets need checking.
+- **Old backups.** `.mgbak` files made before build 16 open only on the PC that made them.
+- **Data portability.** Since build 16, data files are not tied to the PC. Anyone who copies the data folder and has this app can read it, so protect the Windows account and the backup folders.
+- **Public repository.** `app.js` contains the PBKDF2 hash of the initial Admin password. Change the Admin password after Setup on every PC.
+- **ONNX Runtime download** is ≈ 110 MB on first Setup per PC (only 12 MB kept).
+- **Encoding rule.** `setup.ps1` is read by Windows PowerShell 5.1 as ANSI when it has no BOM. Any non-ASCII character in it (including inside the C# source) gets garbled; this caused the build-18 RapidOCR failure. Keep it ASCII and use `\uXXXX` escapes (enforced by `release.ps1`).
+
+---
+
+## 8. Developer notes
+
+### 8.1 Adding a feature
+
+1. Add a new layer block before the bootstrap IIFE in `app.js` (or edit an existing block when replacing behaviour).
+2. Wrap, don't rewrite: keep role checks (`isAdmin()`, `canPrice()`, `isMgr()`, `allowed(page)`), auto-save calls (`saveDraft`, `dbSet`, `rmw`) and `audit(...)` on every change.
+3. Check syntax with `node --check payload/app.js`.
+4. Host (C#) changes go inside the `$cs` here-string in `setup.ps1`. C# 5 only (CodeDom on .NET Framework 4.x): no `$"…"` strings, `=>` members, `?.` or `out var`.
+
+### 8.2 Testing approach used
+
+- **UI tests**: headless Chrome via the DevTools protocol, with a small mock host that serves the payload and the data store, runs the real RapidOCR engine for `/ocr`, and maps `app.mohdaly.local` to localhost so the app runs in host mode.
+- **Sketch reader regression set**: 13 real order sheets with expected panel sizes, plus grey-scale copies.
+- **Host build test**: compile the `$cs` block exactly as Windows PowerShell 5.1 reads `setup.ps1` (default encoding), then call engine methods through reflection.
+
+### 8.2.1 Stress test (build 39)
+
+Harness: isolated copy of `payload/` + an in-memory `store` (real data untouched); orders go through the real `ordSave` path.
+Load: 150 clients, ~2,200 orders (75 % shop / 12 % other / 13 % archive, 1–12 rows, text rows, agra, numbering crossing 7000 → 0), 120 moves, 40 archive executions, 25 deletes, triple-click saves.
+Checked after each phase: archive never in `facacc`/`sorders`; factory pieces and m² = order; one client line per shop order with the right amount, none for other clients; Receivables (`cidx`) total = shop totals; no duplicate number in a cycle; saved total = recomputed total; cut optimizer (254 pcs): all placed, inside sheet, no overlap. All passed.
+Timings (browser, in-memory): save 16 ms at 0 orders → ~115 ms at 2,200 (whole `sorders`/`facacc` JSON rewritten per save; real disk adds encryption + write); orders list 122 ms; largest client 222 ms; factory account 0.6–1.4 s (4.4 k rows); receivables 216 ms; 600 labels 2 s; cut 254 pcs 3.7 s.
+
+### 8.3 Do not break
+
+Speed (single window, cached OCR models), the keyboard Enter flow, role and factory isolation, step-by-step auto-save and power-cut recovery, custom save paths (backups / invoices / PDF exports), monthly closing with balance-only rollover, the safe-write `.bak` scheme, optimistic locking (`X-Rev`), and the activity log on every edit.
