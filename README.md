@@ -32,6 +32,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v20](v20/) | 2026-12-01 | App build 34 - last user name always remembered on login |
 | [v21](v21/) | 2026-12-01 | App build 35 - remnants return automatically with the cut, labels button in the remnants card |
 | [v22](v22/) | 2026-12-01 | App build 36 - new piece label design, default label and normal printers |
+| [v23](v23/) | 2026-12-01 | App build 37 - label: order number row, date on every size |
 
 ## Adding a release
 
