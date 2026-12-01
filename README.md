@@ -36,6 +36,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v24](v24/) | 2026-12-01 | App build 38 - QR code per piece on labels |
 | [v25](v25/) | 2026-12-01 | App build 39 - stress-test fixes: archived number reuse order, faster labels |
 | [v26](v26/) | 2026-12-01 | App build 40 - new other-clients group Saber |
+| [v27](v27/) | 2026-12-01 | App build 41 - reopen on last page, restart and force restart |
 
 ## Adding a release
 
