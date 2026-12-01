@@ -44,6 +44,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v32](v32/) | 2026-12-02 | App build 46 - host on .NET 10 (classic fallback), sketch reader 39/40 on real sheets, reading corrections auto-saved |
 | [v33](v33/) | 2026-12-02 | App build 46 (complete) - includes the ready-made .NET 10 host files missing from v32 |
 | [v34](v34/) | 2026-12-02 | App build 47 - Accountant can type the factory carried-forward amount |
+| [v35](v35/) | 2026-12-02 | App build 48 - factory account running ledger (carried first, dated payments, balance) |
 
 ## Adding a release
 
