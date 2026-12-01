@@ -38,6 +38,8 @@ credentials*.json
 *.rar
 bin/
 obj/
+# ready-made .NET 10 host shipped in the release (built from host/Host.cs; Setup uses it instead of compiling)
+!v*/host/net10/**
 
 # ---- Temp / cache ----
 *.tmp
