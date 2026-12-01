@@ -46,6 +46,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v34](v34/) | 2026-12-02 | App build 47 - Accountant can type the factory carried-forward amount |
 | [v35](v35/) | 2026-12-02 | App build 48 - factory account running ledger (carried first, dated payments, balance) |
 | [v36](v36/) | 2026-12-02 | App build 48 - same app as v35, release notes and docs updated |
+| [v37](v37/) | 2026-12-02 | App build 48 - factory account running ledger (release notes and docs corrected) |
 
 ## Adding a release
 
