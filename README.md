@@ -40,6 +40,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v28](v28/) | 2026-12-01 | App build 42 - sketch reader fixes (short panels, hinge tokens), tested with the real OCR engine |
 | [v29](v29/) | 2026-12-01 | App build 43 - counters fix, labels from quick cut, perimeter linear metre, cut input checks |
 | [v30](v30/) | 2026-12-01 | App build 44 - passwords stored as hashes only, admin sets any password |
+| [v31](v31/) | 2026-12-01 | App build 45 - sketch reader 22/22 on real sheets (outside qty, nearest edge, red OCR pass), admin password view back |
 
 ## Adding a release
 
