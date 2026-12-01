@@ -43,6 +43,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v31](v31/) | 2026-12-01 | App build 45 - sketch reader 22/22 on real sheets (outside qty, nearest edge, red OCR pass), admin password view back |
 | [v32](v32/) | 2026-12-02 | App build 46 - host on .NET 10 (classic fallback), sketch reader 39/40 on real sheets, reading corrections auto-saved |
 | [v33](v33/) | 2026-12-02 | App build 46 (complete) - includes the ready-made .NET 10 host files missing from v32 |
+| [v34](v34/) | 2026-12-02 | App build 47 - Accountant can type the factory carried-forward amount |
 
 ## Adding a release
 
