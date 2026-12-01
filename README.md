@@ -41,6 +41,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v29](v29/) | 2026-12-01 | App build 43 - counters fix, labels from quick cut, perimeter linear metre, cut input checks |
 | [v30](v30/) | 2026-12-01 | App build 44 - passwords stored as hashes only, admin sets any password |
 | [v31](v31/) | 2026-12-01 | App build 45 - sketch reader 22/22 on real sheets (outside qty, nearest edge, red OCR pass), admin password view back |
+| [v32](v32/) | 2026-12-02 | App build 46 - host on .NET 10 (classic fallback), sketch reader 39/40 on real sheets, reading corrections auto-saved |
 
 ## Adding a release
 
