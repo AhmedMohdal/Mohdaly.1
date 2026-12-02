@@ -49,6 +49,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v37](v37/) | 2026-12-02 | App build 48 - factory account running ledger (release notes and docs corrected) |
 | [v38](v38/) | 2026-12-02 | Build 49: sketch reader fixes from 20 resent sheets (red pass keeps longer number, red qty digit, width rescue, وسكرتة = agra) |
 | [v39](v39/) | 2026-12-02 | Build 50: last 2 closed invoices on client page, orders on closed invoices editable with balance cascade, order view print/PDF |
+| [v40](v40/) | 2026-12-02 | Build 51: order client change no longer double-charges; sketch reader fixes (37/40 real sheets); full-app QA suite |
 
 ## Adding a release
 
