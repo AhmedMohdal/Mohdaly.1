@@ -53,6 +53,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v41](v41/) | 2026-12-02 | Dimensions list reads images, new client + list to order (shop/other/archive); other-client orders from inside skip the factory; reader 51/55 real sheets |
 | [v42](v42/) | 2026-12-02 | Numbers-only boxes; dimensions list per-piece pricing and per-piece rows without sizes |
 | [v43](v43/) | 2026-12-03 | Ruled-table images (statements, size lists) read row by row in the dimensions import |
+| [v44](v44/) | 2026-12-03 | Factory account: hand-typed carried amount always flagged with the automatic amount, back-to-automatic button, confirm on typing |
 
 ## Adding a release
 
