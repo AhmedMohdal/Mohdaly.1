@@ -54,6 +54,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v42](v42/) | 2026-12-02 | Numbers-only boxes; dimensions list per-piece pricing and per-piece rows without sizes |
 | [v43](v43/) | 2026-12-03 | Ruled-table images (statements, size lists) read row by row in the dimensions import |
 | [v44](v44/) | 2026-12-03 | Factory account: hand-typed carried amount always flagged with the automatic amount, back-to-automatic button, confirm on typing |
+| [v45](v45/) | 2026-12-03 | Save and Backup: order numbers page (print, PDF, view) |
 
 ## Adding a release
 
