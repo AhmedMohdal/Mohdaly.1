@@ -47,6 +47,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v35](v35/) | 2026-12-02 | App build 48 - factory account running ledger (carried first, dated payments, balance) |
 | [v36](v36/) | 2026-12-02 | App build 48 - same app as v35, release notes and docs updated |
 | [v37](v37/) | 2026-12-02 | App build 48 - factory account running ledger (release notes and docs corrected) |
+| [v38](v38/) | 2026-12-02 | Build 49: sketch reader fixes from 20 resent sheets (red pass keeps longer number, red qty digit, width rescue, وسكرتة = agra) |
 
 ## Adding a release
 
