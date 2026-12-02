@@ -51,6 +51,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v39](v39/) | 2026-12-02 | Build 50: last 2 closed invoices on client page, orders on closed invoices editable with balance cascade, order view print/PDF |
 | [v40](v40/) | 2026-12-02 | Build 51: order client change no longer double-charges; sketch reader fixes (37/40 real sheets); full-app QA suite |
 | [v41](v41/) | 2026-12-02 | Dimensions list reads images, new client + list to order (shop/other/archive); other-client orders from inside skip the factory; reader 51/55 real sheets |
+| [v42](v42/) | 2026-12-02 | Numbers-only boxes; dimensions list per-piece pricing and per-piece rows without sizes |
 
 ## Adding a release
 
