@@ -57,6 +57,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v45](v45/) | 2026-12-03 | Save and Backup: order numbers page (print, PDF, view) |
 | [v46](v46/) | 2026-12-03 | Factory total = balance; Vodafone wallet +1% box; daily backup on first opening, no cache cleanup |
 | [v47](v47/) | 2026-12-03 | Wallet edit mode: green +1% on every payment row, hint removed, fee box labelled |
+| [v48](v48/) | 2026-12-03 | Vodafone 1%: client credited amount minus 1%, wallet full amount; green +1% only in wallet edit; rows renamed to statement line |
 
 ## Adding a release
 
