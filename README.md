@@ -56,6 +56,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v44](v44/) | 2026-12-03 | Factory account: hand-typed carried amount always flagged with the automatic amount, back-to-automatic button, confirm on typing |
 | [v45](v45/) | 2026-12-03 | Save and Backup: order numbers page (print, PDF, view) |
 | [v46](v46/) | 2026-12-03 | Factory total = balance; Vodafone wallet +1% box; daily backup on first opening, no cache cleanup |
+| [v47](v47/) | 2026-12-03 | Wallet edit mode: green +1% on every payment row, hint removed, fee box labelled |
 
 ## Adding a release
 
