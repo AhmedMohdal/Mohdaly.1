@@ -60,6 +60,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v48](v48/) | 2026-12-03 | Vodafone 1%: client credited amount minus 1%, wallet full amount; green +1% only in wallet edit; rows renamed to statement line |
 | [v49](v49/) | 2026-12-03 | Wallet: green +1% and red -1% per payment in edit mode; typed wallet carry for every role |
 | [v50](v50/) | 2026-12-03 | Payment receipts; order print and PDF on the order form and orders list |
+| [v51](v51/) | 2026-12-04 | App look kept after restart; leftover sizes drawn on cutting sheets |
 
 ## Adding a release
 
