@@ -62,6 +62,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v50](v50/) | 2026-12-03 | Payment receipts; order print and PDF on the order form and orders list |
 | [v51](v51/) | 2026-12-04 | App look kept after restart; leftover sizes drawn on cutting sheets |
 | [v52](v52/) | 2026-12-04 | Review page and dimensions list: editable cells shown as boxes with an edit hint |
+| [v53](v53/) | 2026-12-04 | Review statement: payments table editable (date, amount, description, delete, add) |
 
 ## Adding a release
 
