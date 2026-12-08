@@ -66,6 +66,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v54](v54/) | 2026-12-04 | Table reader: 9 real statements and quotes read exactly (small tables, metres, carried balance, payment check) |
 | [v55](v55/) | 2026-12-04 | Table reader: 11 real statements exact (footer, extra lines, one re-read call, dates, types, carried box) |
 | [v56](v56/) | 2026-12-08 | Several glass factories (mandatory type + factory per order, own accounts/prices/receiving/Excel), cut-to-order card, unified/variable sizes, animated 2D cutting page |
+| [v57](v57/) | 2026-12-09 | Print / PDF: choose portrait or landscape every time (Enter keeps the usual one) |
 
 ## Adding a release
 
