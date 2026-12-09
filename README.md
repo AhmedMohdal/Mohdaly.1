@@ -68,6 +68,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v56](v56/) | 2026-12-08 | Several glass factories (mandatory type + factory per order, own accounts/prices/receiving/Excel), cut-to-order card, unified/variable sizes, animated 2D cutting page |
 | [v57](v57/) | 2026-12-09 | Print / PDF: choose portrait or landscape every time (Enter keeps the usual one) |
 | [v58](v58/) | 2026-12-09 | Accountant permissions page for Manager / Admin (pages, commands, prices) |
+| [v59](v59/) | 2026-12-09 | v70: per-page accountant permissions table (open/money/add/edit/delete/pay/print/Excel + specials, All per row), money hidden per page on screen/print/PDF, app restarts after permission changes, fix: simultaneous saves of the same record no longer lose one (stress test) |
 
 ## Adding a release
 
