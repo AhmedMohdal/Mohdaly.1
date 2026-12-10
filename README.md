@@ -69,6 +69,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v57](v57/) | 2026-12-09 | Print / PDF: choose portrait or landscape every time (Enter keeps the usual one) |
 | [v58](v58/) | 2026-12-09 | Accountant permissions page for Manager / Admin (pages, commands, prices) |
 | [v59](v59/) | 2026-12-09 | v70: per-page accountant permissions table (open/money/add/edit/delete/pay/print/Excel + specials, All per row), money hidden per page on screen/print/PDF, app restarts after permission changes, fix: simultaneous saves of the same record no longer lose one (stress test) |
+| [v60](v60/) | 2026-12-10 | Labels: long client / glass type / note no longer push the rows and the barcode off the label (text shrinks to fit on screen, print and PDF) |
 
 ## Adding a release
 
