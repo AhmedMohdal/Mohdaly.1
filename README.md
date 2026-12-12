@@ -71,6 +71,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v59](v59/) | 2026-12-09 | v70: per-page accountant permissions table (open/money/add/edit/delete/pay/print/Excel + specials, All per row), money hidden per page on screen/print/PDF, app restarts after permission changes, fix: simultaneous saves of the same record no longer lose one (stress test) |
 | [v60](v60/) | 2026-12-10 | Labels: long client / glass type / note no longer push the rows and the barcode off the label (text shrinks to fit on screen, print and PDF) |
 | [v61](v61/) | 2026-12-10 | Formal Arabic wording across the whole app (about 140 texts); random-data stress QA |
+| [v62](v62/) | 2026-12-13 | New role Manager (view only): Manager pages and amounts, no add/edit/delete/payments/closing/backups (hidden, refused at the command and at the save); Permissions page with Accountant / view-only switch |
 
 ## Adding a release
 
