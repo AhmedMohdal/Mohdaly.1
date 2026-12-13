@@ -73,6 +73,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v61](v61/) | 2026-12-10 | Formal Arabic wording across the whole app (about 140 texts); random-data stress QA |
 | [v62](v62/) | 2026-12-13 | New role Manager (view only): Manager pages and amounts, no add/edit/delete/payments/closing/backups (hidden, refused at the command and at the save); Permissions page with Accountant / view-only switch |
 | [v63](v63/) | 2026-12-13 | Permissions on every page: dash cells become switches (edit/delete/post on cutting, stock edit, order re-save, client payments, receiving edit/delete/print, manual debt, accessories edit, Excel on every page); one permissions row per factory |
+| [v64](v64/) | 2026-12-13 | Close confirmation: the close button asks before closing (app box with Close / Back, Enter and Esc stay; Windows box as fallback; no question on Windows shutdown or self-restart) |
 
 ## Adding a release
 
