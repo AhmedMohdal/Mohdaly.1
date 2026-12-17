@@ -76,6 +76,7 @@ version's Setup updates the app and keeps all data. Details: `vN/README.txt`.
 | [v64](v64/) | 2026-12-13 | Close confirmation: the close button asks before closing (app box with Close / Back, Enter and Esc stay; Windows box as fallback; no question on Windows shutdown or self-restart) |
 | [v65](v65/) | 2026-12-15 | Accessories: the same item (description, brand, color, price) is one row, adding it again raises its quantity; equal rows entered before are joined |
 | [v66](v66/) | 2026-12-17 | Order pictures saved in the client folder; remove an invoice (asks first about the client account, factory and payments, PDF saved before); remove old closed invoices in bulk; order delete asks about the factory; labels open as a preview and printing confirms |
+| [v67](v67/) | 2026-12-18 | Removing an invoice removes all its orders; remove several invoices at once; close several clients' invoices at once; permissions page: accessories stock for the Accountant and allowed tabs per page |
 
 ## Adding a release
 
