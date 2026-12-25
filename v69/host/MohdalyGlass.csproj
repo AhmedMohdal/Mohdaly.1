@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows host of Mohdaly for Glass on .NET 10 (LTS). The same Host.cs also builds on .NET Framework 4.x (Setup fallback). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AssemblyName>MohdalyGlass</AssemblyName>
+    <RootNamespace>MohdalyGlass</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>..\assets\mohdaly-logo.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <!-- find the runtime in .\dotnet next to the app first (per-user install by Setup, no admin), then the machine-wide one -->
+    <AppHostDotNetSearch>AppRelative;Global</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>dotnet</AppHostRelativeDotNet>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>SYSLIB0022;CS0168;CS0219;CS0414;CS0649;CS0169;CA1416;SYSLIB0014;WFAC010</NoWarn>
+    <Deterministic>true</Deterministic>
+    <Version>1.0.46</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2592.51" />
+  </ItemGroup>
+</Project>
